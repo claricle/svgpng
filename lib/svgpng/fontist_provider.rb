@@ -27,19 +27,21 @@ module Svgpng
     end
 
     def read_font(font, filename)
-      File.binread(font_path(font, filename))
+      matches = font_paths(font, filename)
+      contents = matches.map { |path| File.binread(path) }.uniq
+      unless contents.size == 1
+        raise FontError,
+              "Fontist expected one unique file #{filename.inspect} for #{font.inspect}, found #{matches.size}"
+      end
+
+      contents.first
     rescue SystemCallError => e
       raise resolution_error(font, filename, e)
     end
 
-    def font_path(font, filename)
+    def font_paths(font, filename)
       paths = @paths[font] ||= install_font(font, filename)
-      matches = Array(paths).uniq.select { |path| File.basename(path) == filename }
-      unless matches.size == 1
-        raise FontError, "Fontist expected one file #{filename.inspect} for #{font.inspect}, found #{matches.size}"
-      end
-
-      matches.first
+      Array(paths).uniq.select { |path| File.basename(path) == filename }
     end
 
     def install_font(font, filename)

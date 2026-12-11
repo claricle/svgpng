@@ -58,6 +58,24 @@ RSpec.describe Svgpng::FontistProvider do
     expect { manifest.resolve(provider) }.to raise_error(Svgpng::FontError, /SHA-256 mismatch.*regular/)
   end
 
+  it "resolves byte-identical copies from multiple installation locations" do
+    copies = Array.new(4) do |index|
+      directory = File.join(File.dirname(@regular_path), "installation-#{index}")
+      Dir.mkdir(directory)
+      path = File.join(directory, File.basename(@regular_path))
+      File.binwrite(path, bytes)
+      path
+    end
+    allow(fontist_font).to receive(:install).and_return([@bold_path, *copies, @regular_path])
+
+    face = manifest.resolve(provider).fetch(:fonts).fetch("Example Sans").first
+    expect(face.bytes).to eq(bytes)
+    expect(face.bytes.encoding).to eq(Encoding::BINARY)
+
+    [*copies, @regular_path].each { |path| File.binwrite(path, "changed bytes") }
+    expect { manifest.resolve(provider) }.to raise_error(Svgpng::FontError, /SHA-256 mismatch.*regular/)
+  end
+
   it "loads Fontist only when the provider is called" do
     script = <<~RUBY
       require "svgpng/fontist_provider"
@@ -84,7 +102,11 @@ RSpec.describe Svgpng::FontistProvider do
   end
 
   it "rejects ambiguous files instead of depending on filesystem order" do
-    allow(fontist_font).to receive(:install).and_return([@regular_path, "/other/ExampleSans-Regular.ttf"])
+    directory = File.join(File.dirname(@regular_path), "other")
+    Dir.mkdir(directory)
+    other_path = File.join(directory, File.basename(@regular_path))
+    File.binwrite(other_path, bytes.reverse)
+    allow(fontist_font).to receive(:install).and_return([@regular_path, other_path])
     expect { provider.call("regular") }.to raise_error(Svgpng::FontError, /ExampleSans-Regular.ttf.*found 2/)
   end
 

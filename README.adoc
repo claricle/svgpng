@@ -39,8 +39,9 @@ installation raises `Svgpng::FontError` with installation guidance.
 
 Map each manifest face id to a Fontist font name and an exact filename. Fontist
 locates an installed font or installs it through its formulas. The filename
-selects one face from the returned paths; missing or ambiguous matches raise
-`Svgpng::FontError`. Initialize Fontist's formula repository with `bundle exec
+selects one face from the returned paths. Multiple matching copies are accepted
+when their bytes are identical; missing matches or copies with different bytes
+raise `Svgpng::FontError`. Initialize Fontist's formula repository with `bundle exec
 fontist update` before resolving fonts.
 
 [source,ruby]
