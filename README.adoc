@@ -30,6 +30,51 @@ local native acceptance coverage. The decision document records their contract,
 ownership, target packages, and the checks still required before support can be
 advertised.
 
+== Optional Fontist provider
+
+Applications using Fontist must add `gem "fontist", require: false` to their
+Gemfile. It is not a runtime dependency of Svgpng. Explicitly require the adapter;
+Fontist itself is loaded only when a face is resolved. A missing Fontist
+installation raises `Svgpng::FontError` with installation guidance.
+
+Map each manifest face id to a Fontist font name and an exact filename. Fontist
+locates an installed font or installs it through its formulas. The filename
+selects one face from the returned paths; missing or ambiguous matches raise
+`Svgpng::FontError`. Initialize Fontist's formula repository with `bundle exec
+fontist update` before resolving fonts.
+
+[source,ruby]
+----
+require "svgpng/fontist_provider"
+
+manifest = Svgpng::FontManifest.new(File.read("fonts.json"))
+provider = Svgpng::FontistProvider.new(
+  { "dejavu-regular" => { font: "DejaVu Sans", filename: "DejaVuSans.ttf" } }
+)
+inputs = manifest.resolve(provider)
+result = Svgpng.render(svg_bytes, profile: {}, **inputs)
+----
+
+In `fonts.json`, `fonts` pins each face once with `id`, optional `name`, and
+`sha256`. The `families` map and ordered `fallback` array reference those ids.
+Resolution reads binary font bytes and lets `FontManifest` check the pinned
+digest; the diagnostic `source_id` remains the manifest name or id, never a path.
+Keep trusted digests in the manifest rather than deriving them from a fresh
+download. Resolution may use the filesystem and network; rendering receives only
+the resolved bytes and never invokes Fontist.
+
+Fontist license confirmation defaults to `"no"`. Pass `confirmation: "yes"` to
+the provider only when you intend to accept the font's license terms. Fontist
+lookup, download, and file-read failures are reported as `Svgpng::FontError`.
+
+The stubbed provider specs run offline. The single network smoke spec is tagged
+`:fontist` and skipped by default; opt in with:
+
+[source,sh]
+----
+SVGPNG_TEST_FONTIST=1 bundle exec rspec spec/fontist_provider_spec.rb --tag fontist
+----
+
 == Developer checks
 
 Run `bundle exec rspec` and `bundle exec rubocop`. The default suite includes
