@@ -72,3 +72,23 @@ Run the new spec and the existing adjacent native integration specs with:
 SVGPNG_TEST_NATIVE_LIBRARY=/absolute/path/to/svgpng.dylib \
   bundle exec rspec spec/raster_embedding_spec.rb spec/renderer_integration_spec.rb
 ```
+
+Rechecked on 2026-12-11 at `1dcddfbc16c2c832b742f2a55ee447f1b6d9142d`,
+using the local library identified above: `check.rb` with
+`SVGPNG_TEST_NATIVE_LIBRARY` set passed all six raster examples (zero pending)
+and RuboCop. Running the command above with `spec/svgpng/golden_spec.rb` added
+passed 21 examples with zero failures and zero pending. Without the variable,
+`check.rb` reported six pending examples and no failures, as intended.
+
+CI coverage gap: `scripts/native/qualify.sh` runs only
+`spec/svgpng/golden_spec.rb`; adding this raster spec is a separate follow-up.
+
+The Linux qualification failure in [PR #24's run 48793773812](https://github.com/claricle/svgpng/actions/runs/48793773812/job/150013568053)
+is `ValueError: zlib: downloaded archive SHA-256 mismatch` in
+`scripts/native/build.py:47`, before any specs run. In that run both Darwin jobs
+and assemble were cancelled. The same Linux qualification job
+[passed on main at fe861898](https://github.com/claricle/svgpng/actions/runs/48798814575/job/150031374748),
+so this is not recorded as a confirmed base CI failure. A fresh local download
+also matched the pinned zlib SHA-256; the CI mismatch was not reproduced locally.
+The build script and vendor pins are unchanged by this card. The zlib fallback source is out of scope;
+it is tracked on its own card, and the existing digest must remain enforced.
