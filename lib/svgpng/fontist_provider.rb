@@ -28,18 +28,29 @@ module Svgpng
 
     def read_font(font, filename)
       File.binread(font_path(font, filename))
-    rescue Fontist::Errors::GeneralError, SystemCallError => e
-      raise FontError, "Fontist could not resolve #{font.inspect} / #{filename.inspect}: #{e.message}"
+    rescue SystemCallError => e
+      raise resolution_error(font, filename, e)
     end
 
     def font_path(font, filename)
-      paths = @paths[font] ||= Fontist::Font.install(font, confirmation: @confirmation, no_progress: true)
+      paths = @paths[font] ||= install_font(font, filename)
       matches = Array(paths).uniq.select { |path| File.basename(path) == filename }
       unless matches.size == 1
         raise FontError, "Fontist expected one file #{filename.inspect} for #{font.inspect}, found #{matches.size}"
       end
 
       matches.first
+    end
+
+    def install_font(font, filename)
+      Fontist::Font.install(font, confirmation: @confirmation, no_progress: true)
+    rescue StandardError => e
+      # Fontist can propagate failures from its download and Git dependencies.
+      raise resolution_error(font, filename, e)
+    end
+
+    def resolution_error(font, filename, error)
+      FontError.new("Fontist could not resolve #{font.inspect} / #{filename.inspect}: #{error.message}")
     end
   end
 end

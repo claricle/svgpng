@@ -99,6 +99,28 @@ RSpec.describe Svgpng::FontistProvider do
     expect { provider.call("regular") }.to raise_error(Svgpng::FontError, /Fontist could not resolve.*Regular.ttf/)
   end
 
+  it "wraps Faraday connection failures during font downloads" do
+    stub_const("Faraday::ConnectionFailed", Class.new(StandardError))
+    failure = Faraday::ConnectionFailed.new("connection refused")
+    allow(fontist_font).to receive(:install).and_raise(failure)
+
+    expect { provider.call("regular") }
+      .to raise_error(Svgpng::FontError, /Example Sans.*ExampleSans-Regular.ttf.*connection refused/) do |error|
+        expect(error.cause).to equal(failure)
+      end
+  end
+
+  it "wraps Git failures during formula repository fetches" do
+    stub_const("Git::FailedError", Class.new(StandardError))
+    failure = Git::FailedError.new("formula clone failed")
+    allow(fontist_font).to receive(:install).and_raise(failure)
+
+    expect { provider.call("regular") }
+      .to raise_error(Svgpng::FontError, /Example Sans.*ExampleSans-Regular.ttf.*formula clone failed/) do |error|
+        expect(error.cause).to equal(failure)
+      end
+  end
+
   it "passes explicit license confirmation through to Fontist" do
     provider = described_class.new(mapping, confirmation: "yes")
     allow(provider).to receive(:require).with("fontist").and_return(true)
