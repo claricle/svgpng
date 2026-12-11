@@ -109,8 +109,13 @@ RSpec.describe Svgpng::FontistProvider do
 end
 
 RSpec.describe "Fontist download", :fontist do
+  before do
+    Gem::Specification.find_by_name("fontist")
+  rescue Gem::MissingSpecError
+    skip "The optional fontist gem is unavailable in this bundle"
+  end
+
   it "resolves a real formula font into bytes" do
-    skip "Set SVGPNG_TEST_FONTIST=1 to enable network font installation" unless ENV["SVGPNG_TEST_FONTIST"] == "1"
     require "fontist"
     Fontist::Formula.update_formulas_repo
     provider = Svgpng::FontistProvider.new(

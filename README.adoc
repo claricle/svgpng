@@ -67,13 +67,8 @@ Fontist license confirmation defaults to `"no"`. Pass `confirmation: "yes"` to
 the provider only when you intend to accept the font's license terms. Fontist
 lookup, download, and file-read failures are reported as `Svgpng::FontError`.
 
-The stubbed provider specs run offline. The single network smoke spec is tagged
-`:fontist` and skipped by default; opt in with:
-
-[source,sh]
-----
-SVGPNG_TEST_FONTIST=1 bundle exec rspec spec/fontist_provider_spec.rb --tag fontist
-----
+The stubbed provider specs run offline. The network smoke spec is tagged
+`:fontist` and runs whenever the optional gem is available to the test process.
 
 == Developer checks
 
