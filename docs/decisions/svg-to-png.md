@@ -315,7 +315,7 @@ forbidden-reference hooks. Card 02 builds an unpublished, checksummed local
 candidate set of all seven native gems plus the shell, including a native gem
 for Vectory's development/CI platform. Card 05 proves repeated exact output on
 all seven targets and verifies the staged artifacts by checksum. Those
-gates have passed in `native.yml` run 45124856365; publication of 0.1.0 is a
+gates have passed in `native.yml` run 45124856365; publication of 0.1.2 is a
 separate step.
 
 The bounded golden corpus must record fixture source and licence, complete

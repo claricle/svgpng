@@ -17,8 +17,8 @@ with byte-identical goldens:
 * `x64-mingw-ucrt`
 
 Qualified means passed our checks on these targets; it is not a support
-commitment. Publication and a platform-support statement are pending a
-maintainer decision (question 6).
+commitment. Publication is a separate, maintainer-driven step, and the
+platform-support statement is pending (question 6).
 
 == Current status
 
