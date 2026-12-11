@@ -4,10 +4,13 @@
 This decision fixes the public behavior and native ownership. The Ruby pipeline,
 owned resvg fork and render ABI, reference policy, explicit-font resolver, PNG
 encoder, golden corpus, and installed developer package have local acceptance
-evidence. `native.yml` qualifies all seven targets with byte-identical goldens
-and verifies the staged eight-gem set by checksum; the pinned run is 45124856365
-(branch head 5260072, artifact 14796380941). Publication is not implied by
-this qualification.
+evidence. The seven targets in the table below (`arm64-darwin`, `x86_64-darwin`,
+`x86_64-linux`, `aarch64-linux`, `x86_64-linux-musl`, `aarch64-linux-musl`,
+`x64-mingw-ucrt`) passed qualification in `native.yml` run 45124856365 (branch
+head 5260072, artifact 14796380941, manifest SHA-256 `61d3aedf…`) with
+byte-identical goldens. Qualified means passed our checks, not a support
+commitment. Publication is a separate, maintainer-driven step, and the
+platform-support statement is pending (question 6).
 
 ## Public Ruby boundary
 
@@ -352,8 +355,8 @@ The shell also builds, installs, and loads without a native library, with the
 documented render-time unsupported-platform failure. Release-set resolution
 specs use real gem containers with synthetic native payloads, proving selection
 and installation only. The seven-target CI qualification (`native.yml`, run 45124856365) and the
-real staged release artifact set have passed with byte-identical goldens;
-publication remains a separate step.
+real staged release artifact set have passed with byte-identical goldens.
+Publication and the platform-support statement remain pending (question 6).
 
 ### Initial Ruby preflight representation
 

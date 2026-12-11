@@ -3,9 +3,22 @@
 Svgpng is a byte-oriented Ruby API for rendering SVG to PNG. This checkout
 implements the Ruby pipeline, owned native renderer, explicit font selection, and
 pinned PNG encoder. Real native renders, goldens, and an installed developer
-package have been checked locally. The `native.yml` workflow qualifies all seven
-native targets with byte-identical goldens; the pinned qualification is run
-45124856365 (branch head 5260072, artifact 14796380941).
+package have been checked locally. The seven targets below passed qualification
+in `native.yml` run 45124856365 (branch head 5260072, artifact 14796380941,
+manifest SHA-256 `61d3aedf5e8fe59aa453122bb1d7dfd88b196aed7f64ac3cecb1cfdc1aea1574`)
+with byte-identical goldens:
+
+* `arm64-darwin`
+* `x86_64-darwin`
+* `x86_64-linux`
+* `aarch64-linux`
+* `x86_64-linux-musl`
+* `aarch64-linux-musl`
+* `x64-mingw-ucrt`
+
+Qualified means passed our checks on these targets; it is not a support
+commitment. Publication and a platform-support statement are pending a
+maintainer decision (question 6).
 
 == Current status
 
