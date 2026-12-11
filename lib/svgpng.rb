@@ -13,6 +13,8 @@ require_relative "svgpng/renderer"
 
 ## Public byte-oriented rendering boundary.
 module Svgpng
+  autoload :FontManifest, "svgpng/font_manifest"
+
   def self.render(svg_bytes, profile:, fonts:, fallback_fonts:)
     Renderer.render(svg_bytes, profile: profile, fonts: fonts, fallback_fonts: fallback_fonts)
   end
