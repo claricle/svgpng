@@ -111,6 +111,45 @@ RSpec.describe Svgpng::FontistProvider do
     expect { provider.call("unknown") }.to raise_error(Svgpng::FontError, /No Fontist mapping.*unknown/)
   end
 
+  it "accepts string keys in a face mapping" do
+    mapping["regular"] = { "font" => "Example Sans", "filename" => "ExampleSans-Regular.ttf" }
+    allow(fontist_font).to receive(:install).with("Example Sans", anything).and_return([@regular_path])
+
+    expect(provider.call("regular")).to eq(bytes)
+  end
+
+  [{ font: "Example Sans" }, { font: "Example Sans", filename: "" }].each do |entry|
+    it "rejects a missing or empty filename in #{entry.inspect}" do
+      mapping["regular"] = entry
+      expect(fontist_font).not_to receive(:install)
+
+      expect { provider.call("regular") }.to raise_error(Svgpng::FontError, /regular.*filename/)
+    end
+  end
+
+  it "rejects an empty font name" do
+    mapping["regular"][:font] = ""
+    expect(fontist_font).not_to receive(:install)
+
+    expect { provider.call("regular") }.to raise_error(Svgpng::FontError, /regular.*font/)
+  end
+
+  it "ignores nil entries returned alongside installed font paths" do
+    allow(fontist_font).to receive(:install).and_return([nil, @regular_path])
+
+    expect(provider.call("regular")).to eq(bytes)
+  end
+
+  it "excludes the network smoke spec unless explicitly enabled" do
+    output, status = Open3.capture2e(
+      { "SVGPNG_FONTIST" => nil }, RbConfig.ruby, "-S", "rspec", __FILE__, "--dry-run", "--format", "documentation"
+    )
+
+    expect(status.success?).to be(true), output
+    expect(output).to include("accepts string keys in a face mapping")
+    expect(output).not_to include("resolves a real formula font into bytes")
+  end
+
   it "rejects missing files instead of choosing another style" do
     allow(fontist_font).to receive(:install).and_return([@bold_path])
     expect { provider.call("regular") }.to raise_error(Svgpng::FontError, /ExampleSans-Regular.ttf.*found 0/)
@@ -142,7 +181,8 @@ RSpec.describe Svgpng::FontistProvider do
     allow(fontist_font).to receive(:install).and_raise(failure)
 
     expect { provider.call("regular") }
-      .to raise_error(Svgpng::FontError, /Example Sans.*ExampleSans-Regular.ttf.*connection refused/) do |error|
+      .to raise_error(Svgpng::FontError, /Example Sans.*ExampleSans-Regular.ttf.*Faraday::ConnectionFailed/) do |error|
+        expect(error.message).to include("connection refused")
         expect(error.cause).to equal(failure)
       end
   end
@@ -153,7 +193,8 @@ RSpec.describe Svgpng::FontistProvider do
     allow(fontist_font).to receive(:install).and_raise(failure)
 
     expect { provider.call("regular") }
-      .to raise_error(Svgpng::FontError, /Example Sans.*ExampleSans-Regular.ttf.*formula clone failed/) do |error|
+      .to raise_error(Svgpng::FontError, /Example Sans.*ExampleSans-Regular.ttf.*Git::FailedError/) do |error|
+        expect(error.message).to include("formula clone failed")
         expect(error.cause).to equal(failure)
       end
   end
