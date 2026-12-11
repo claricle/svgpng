@@ -37,7 +37,7 @@ RSpec.describe Svgpng::FontistProvider do
   end
 
   it "selects the exact file and leaves digest checking and source ids to the manifest" do
-    expect(fontist_font).to receive(:install).with("Example Sans", confirmation: "no", no_progress: true)
+    expect(fontist_font).to receive(:install).with("Example Sans", confirmation: "no", no_progress: true, force: true)
                                              .once.and_return([@bold_path, @regular_path])
     expect(File).to receive(:binread).with(@regular_path).once.and_call_original
     expect(File).to receive(:binread).with(@bold_path).once.and_call_original
@@ -56,6 +56,21 @@ RSpec.describe Svgpng::FontistProvider do
     File.binwrite(@regular_path, "changed bytes")
 
     expect { manifest.resolve(provider) }.to raise_error(Svgpng::FontError, /SHA-256 mismatch.*regular/)
+  end
+
+  ["Example Sans.ttf", "ExampleSans-Regular.ttf"].each do |system_filename|
+    it "resolves the pinned formula font when the system has #{system_filename}" do
+      directory = File.join(File.dirname(@regular_path), "system")
+      Dir.mkdir(directory)
+      system_path = File.join(directory, system_filename)
+      File.binwrite(system_path, "system font bytes")
+      allow(fontist_font).to receive(:install) do |_font, **options|
+        options[:force] ? [@regular_path] : [system_path]
+      end
+
+      face = manifest.resolve(provider).fetch(:fonts).fetch("Example Sans").first
+      expect(face.bytes).to eq(bytes)
+    end
   end
 
   it "resolves byte-identical copies from multiple installation locations" do
@@ -146,7 +161,7 @@ RSpec.describe Svgpng::FontistProvider do
   it "passes explicit license confirmation through to Fontist" do
     provider = described_class.new(mapping, confirmation: "yes")
     allow(provider).to receive(:require).with("fontist").and_return(true)
-    expect(fontist_font).to receive(:install).with("Example Sans", confirmation: "yes", no_progress: true)
+    expect(fontist_font).to receive(:install).with("Example Sans", confirmation: "yes", no_progress: true, force: true)
                                              .and_return([@regular_path])
     expect(provider.call("regular")).to eq(bytes)
   end

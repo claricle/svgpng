@@ -37,8 +37,9 @@ Gemfile. It is not a runtime dependency of Svgpng. Explicitly require the adapte
 Fontist itself is loaded only when a face is resolved. A missing Fontist
 installation raises `Svgpng::FontError` with installation guidance.
 
-Map each manifest face id to a Fontist font name and an exact filename. Fontist
-locates an installed font or installs it through its formulas. The filename
+Map each manifest face id to a Fontist font name and an exact filename. The
+provider resolves the font through Fontist's formulas, even when the operating
+system already has a font in that family. The filename
 selects one face from the returned paths. Multiple matching copies are accepted
 when their bytes are identical; missing matches or copies with different bytes
 raise `Svgpng::FontError`. Initialize Fontist's formula repository with `bundle exec

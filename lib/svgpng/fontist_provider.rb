@@ -45,7 +45,8 @@ module Svgpng
     end
 
     def install_font(font, filename)
-      Fontist::Font.install(font, confirmation: @confirmation, no_progress: true)
+      # A system font can share the family name without matching the formula bytes.
+      Fontist::Font.install(font, confirmation: @confirmation, no_progress: true, force: true)
     rescue StandardError => e
       # Fontist can propagate failures from its download and Git dependencies.
       raise resolution_error(font, filename, e)
