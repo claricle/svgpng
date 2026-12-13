@@ -2,14 +2,7 @@
 
 require_relative "lib/svgpng/version"
 
-Gem::Specification.new do |spec|
-  spec.name = "svgpng"
-  spec.version = Svgpng::VERSION
-  spec.authors = ["Ribose Inc."]
-  spec.email = ["open.source@ribose.com"]
-
-  spec.summary = "Explicit-input SVG to PNG rendering boundary"
-  spec.description = <<~HEREDOC
+DESCRIPTION = <<~HEREDOC
     Svgpng renders SVG bytes to PNG bytes behind an explicit-input Ruby
     boundary: the caller supplies the document and every font face, and the
     API accepts no filesystem, network, base-directory, resource-map or
@@ -19,6 +12,15 @@ Gem::Specification.new do |spec|
     load native code or probe system libraries. The vendored dependency
     licences and the renderer's provenance manifest ship with the gem.
   HEREDOC
+
+Gem::Specification.new do |spec|
+  spec.name = "svgpng"
+  spec.version = Svgpng::VERSION
+  spec.authors = ["Ribose Inc."]
+  spec.email = ["open.source@ribose.com"]
+
+  spec.summary = "Explicit-input SVG to PNG rendering boundary"
+  spec.description = DESCRIPTION
   spec.homepage = "https://github.com/claricle/svgpng"
   spec.license = "BSD-3-Clause"
   spec.required_ruby_version = ">= 3.2"
