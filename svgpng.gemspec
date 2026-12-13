@@ -11,7 +11,7 @@ DESCRIPTION = <<~HEREDOC
   it raises Svgpng::UnsupportedPlatformError. Requiring the gem does not
   load native code or probe system libraries. The vendored dependency
   licences and the renderer's provenance manifest ship with the gem.
-  HEREDOC
+HEREDOC
 
 Gem::Specification.new do |spec|
   spec.name = "svgpng"
