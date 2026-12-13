@@ -1,12 +1,16 @@
 # SVG-to-PNG rendering contract
 
-**Status: implemented and locally verified; native delivery gates pending.**
+**Status: implemented and qualified on all seven native targets.**
 This decision fixes the public behavior and native ownership. The Ruby pipeline,
 owned resvg fork and render ABI, reference policy, explicit-font resolver, PNG
 encoder, golden corpus, and installed developer package have local acceptance
-evidence. Seven-target CI, the complete staged native release set, and
-cross-platform byte identity remain pending. No publication or platform-support
-claim follows from local verification.
+evidence. The seven targets in the table below (`arm64-darwin`, `x86_64-darwin`,
+`x86_64-linux`, `aarch64-linux`, `x86_64-linux-musl`, `aarch64-linux-musl`,
+`x64-mingw-ucrt`) passed qualification in `native.yml` run 45124856365 (branch
+head 5260072, artifact 14796380941, manifest SHA-256 `61d3aedf…`) with
+byte-identical goldens. Qualified means passed our checks, not a support
+commitment. Publication is a separate, maintainer-driven step, and the
+platform-support statement is pending (question 6).
 
 ## Public Ruby boundary
 
@@ -210,7 +214,7 @@ The native pipeline is owned as follows:
   `1a708ce8627a52546e088b377f52b69daa874a4dd59d16b0fef7030c7e3cf1ff`.
   The upstream C API alone is not assumed to enforce this contract.
 * The shared library statically links the fork, **libpng 1.6.59**, and
-  **zlib 1.3.2**. The packaged shared library is the dependency closure; neither
+  **zlib 1.4**. The packaged shared library is the dependency closure; neither
   Fiddle nor the dynamic loader may resolve ambient copies of these libraries.
 * `lib/svgpng/native.rb` and `native_render.rb` bind the C ABI through Fiddle;
   `lib/svgpng/renderer.rb` coordinates Ruby input validation and native calls.
@@ -299,8 +303,8 @@ ancillary chunk. Golden tests must inspect structure and chunk order as well as
 the complete file digest.
 
 The encoder checks and committed golden PNGs pin local chunk structure and
-compression output. Matching these bytes on all seven targets remains a delivery
-gate; local results alone do not establish cross-platform byte identity.
+compression output. Matching these bytes on all seven targets is a delivery gate,
+met by `native.yml` run 45124856365.
 
 ## Delivery and evidence gates
 
@@ -310,9 +314,9 @@ contract and focused profile examples. Card 03 proves the font-selection and
 forbidden-reference hooks. Card 02 builds an unpublished, checksummed local
 candidate set of all seven native gems plus the shell, including a native gem
 for Vectory's development/CI platform. Card 05 proves repeated exact output on
-all seven targets and verifies the staged artifacts by checksum. Until those
-gates pass, native delivery and support remain pending; no 0.1.0 publication or
-cross-platform determinism claim follows from this design document.
+all seven targets and verifies the staged artifacts by checksum. Those
+gates have passed in `native.yml` run 45124856365; publication of 0.1.2 is a
+separate step.
 
 The bounded golden corpus must record fixture source and licence, complete
 profile, SVG/font digests and normalized metadata, resvg fork/upstream/patch
@@ -350,9 +354,9 @@ macOS developer gem has been installed and rendered through its installed API.
 The shell also builds, installs, and loads without a native library, with the
 documented render-time unsupported-platform failure. Release-set resolution
 specs use real gem containers with synthetic native payloads, proving selection
-and installation only. The seven-target CI qualification and real staged release
-artifact set remain pending, as do publication and the cross-platform support
-gates.
+and installation only. The seven-target CI qualification (`native.yml`, run 45124856365) and the
+real staged release artifact set have passed with byte-identical goldens.
+Publication and the platform-support statement remain pending (question 6).
 
 ### Initial Ruby preflight representation
 
