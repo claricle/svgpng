@@ -2,7 +2,6 @@
 
 require_relative "lib/svgpng/version"
 
-# rubocop:disable Metrics/BlockLength
 Gem::Specification.new do |spec|
   spec.name = "svgpng"
   spec.version = Svgpng::VERSION
@@ -32,4 +31,3 @@ Gem::Specification.new do |spec|
   spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
   spec.metadata["rubygems_mfa_required"] = "true"
 end
-# rubocop:enable Metrics/BlockLength
