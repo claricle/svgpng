@@ -20,6 +20,7 @@ Gem::Specification.new do |spec|
     licences and the renderer's provenance manifest ship with the gem.
   HEREDOC
   spec.homepage = "https://github.com/claricle/svgpng"
+  spec.license = "BSD-3-Clause"
   spec.required_ruby_version = ">= 3.2"
   spec.files = Dir["lib/**/*.rb", "docs/**/*", "README.adoc", "vendor/manifest.yml",
                    "vendor/rust-dependencies.json", "vendor/licenses/**/*"].select { |path| File.file?(path) }
