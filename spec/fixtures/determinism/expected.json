@@ -1,0 +1,58 @@
+{
+  "manifest_sha256": "6866aa58f041dcb8633ce565faed9d629b99d1dfc902ec66f093db7bdb53970a",
+  "fontist_sha256": "69b299a48daf140fffb250503ebe933c0ea910b25d404d7df2d788fd00f7b762",
+  "profile": {},
+  "fixtures": {
+    "anchors.svg": {
+      "svg_sha256": "4ac91cba16632eeb04c95d84ddd13716ff76d166dc0ade86b5700b76a48e3287",
+      "png_sha256": "d6b62b71bb26a24cf4cd7a67be40d63790f66fc783ceaee52ffe277294c38742",
+      "width": 640,
+      "height": 180,
+      "font_manifest": [
+        {
+          "face_index": 0,
+          "family": "dejavu sans",
+          "sha256": "7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954",
+          "source_id": "DejaVu Sans 2.37 Book",
+          "stretch": "normal",
+          "style": "normal",
+          "weight": 400
+        }
+      ]
+    },
+    "fractional.svg": {
+      "svg_sha256": "70fb7be31610a4eb0cb28f927943a321617f7839e77fd47df185ff1e5264848d",
+      "png_sha256": "1e2254433eff754aab8c2f44e43455c1263d3bc92335f2561b572de8dfa3c1c9",
+      "width": 640,
+      "height": 180,
+      "font_manifest": [
+        {
+          "face_index": 0,
+          "family": "dejavu sans",
+          "sha256": "7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954",
+          "source_id": "DejaVu Sans 2.37 Book",
+          "stretch": "normal",
+          "style": "normal",
+          "weight": 400
+        }
+      ]
+    },
+    "multilingual.svg": {
+      "svg_sha256": "49d0c5ad6dba17232d30af5c85bd05acc6e44f85b30f3a9b8c150ebdba7b842d",
+      "png_sha256": "fd8b18e3679c8eaf53e6c609e4b94868bbc55d9382e445469bf2bb99f4967330",
+      "width": 640,
+      "height": 180,
+      "font_manifest": [
+        {
+          "face_index": 0,
+          "family": "dejavu sans",
+          "sha256": "7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954",
+          "source_id": "DejaVu Sans 2.37 Book",
+          "stretch": "normal",
+          "style": "normal",
+          "weight": 400
+        }
+      ]
+    }
+  }
+}
