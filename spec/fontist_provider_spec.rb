@@ -10,7 +10,7 @@ RSpec.describe Svgpng::FontistProvider do
       "bold" => { font: "Example Sans", filename: "ExampleSans-Bold.ttf" } }
   end
   let(:provider) { described_class.new(mapping) }
-  let(:fontist_font) { double("Fontist::Font") }
+  let(:fontist_font) { Class.new }
   let(:fontist_error) { Class.new(StandardError) }
   let(:bytes) { "\x00\x01\x00\x00\xfffont bytes".b }
   let(:manifest) do
@@ -116,6 +116,112 @@ RSpec.describe Svgpng::FontistProvider do
     allow(fontist_font).to receive(:install).with("Example Sans", anything).and_return([@regular_path])
 
     expect(provider.call("regular")).to eq(bytes)
+  end
+
+  context "with platform mappings" do
+    let(:platform) { :macos }
+    let(:provider) { described_class.new(mapping, platform_detector: -> { platform }) }
+
+    before do
+      mapping["regular"][:platforms] = {
+        macos: { font: "Example Mac", filename: "Mac-Regular.ttf" },
+        linux: { font: "Example Linux", filename: "Linux-Regular.ttf" },
+        windows: { font: "Example Windows", filename: "Windows-Regular.ttf" }
+      }
+    end
+
+    %i[macos linux windows].each do |target|
+      context "on #{target}" do
+        let(:platform) { target }
+
+        before do
+          entry = mapping["regular"][:platforms].fetch(target)
+          @platform_path = File.join(File.dirname(@regular_path), entry.fetch(:filename))
+          File.binwrite(@platform_path, bytes)
+          expect(fontist_font).to receive(:install)
+            .with(entry.fetch(:font), confirmation: "no", no_progress: true, force: true)
+            .and_return([@regular_path, @platform_path])
+        end
+
+        it "resolves the override filename against the same manifest pin" do
+          face = manifest.resolve(provider).fetch(:fonts).fetch("Example Sans").first
+
+          expect(face.bytes).to eq(bytes)
+          expect(face.sha256).to eq(Digest::SHA256.hexdigest(bytes))
+          expect(face.source_id).to eq("pinned face")
+        end
+
+        it "rejects different bytes even when the platform mapping supplies its own digest" do
+          File.binwrite(@platform_path, "different platform bytes")
+          mapping["regular"][:platforms][target][:sha256] = Digest::SHA256.hexdigest("different platform bytes")
+
+          expect { manifest.resolve(provider) }.to raise_error(Svgpng::FontError, /SHA-256 mismatch.*regular/)
+        end
+      end
+    end
+
+    it "uses the default mapping when the platform has no override" do
+      mapping["regular"][:platforms].delete(:macos)
+      expect(fontist_font).to receive(:install).with("Example Sans", anything).and_return([@regular_path])
+
+      expect(provider.call("regular")).to eq(bytes)
+    end
+
+    it "allows platform-only mappings and string keys from JSON" do
+      mapping["regular"] = { "platforms" => { "macos" => {
+        "font" => "Example Sans", "filename" => "ExampleSans-Regular.ttf"
+      } } }
+      expect(fontist_font).to receive(:install).with("Example Sans", anything).and_return([@regular_path])
+
+      expect(provider.call("regular")).to eq(bytes)
+    end
+
+    it "names the face and platform when neither an override nor a default applies" do
+      mapping["regular"] = { platforms: { linux: { font: "Example Linux", filename: "Linux-Regular.ttf" } } }
+      expect(provider).not_to receive(:require)
+
+      expect { provider.call("regular") }.to raise_error(Svgpng::FontError, /regular.*macos/)
+    end
+
+    [nil, [], "macos"].each do |invalid|
+      it "rejects a malformed platforms object #{invalid.inspect}" do
+        mapping["regular"][:platforms] = invalid
+        expect(provider).not_to receive(:require)
+
+        expect { provider.call("regular") }.to raise_error(Svgpng::FontError, /regular.*macos/)
+      end
+
+      it "rejects a malformed selected mapping #{invalid.inspect} instead of using the default" do
+        mapping["regular"][:platforms][:macos] = invalid
+        expect(provider).not_to receive(:require)
+
+        expect { provider.call("regular") }.to raise_error(Svgpng::FontError, /regular.*macos/)
+      end
+    end
+
+    it "requires a complete override instead of mixing sources with the default" do
+      mapping["regular"][:platforms][:macos].delete(:filename)
+      expect(provider).not_to receive(:require)
+
+      expect { provider.call("regular") }.to raise_error(Svgpng::FontError, /regular.*macos.*filename/)
+    end
+  end
+
+  {
+    "arm64-darwin" => "macos", "x86_64-linux-musl" => "linux", "x64-mingw-ucrt" => "windows",
+    "x64-mswin64" => "windows", "x86_64-cygwin" => "windows", "x86_64-freebsd" => "x86_64-freebsd"
+  }.each do |host, target|
+    it "detects #{host} as #{target} by default" do
+      stub_const("RUBY_PLATFORM", host)
+      mapping["regular"] = { platforms: { target => {
+        font: "Example Sans", filename: "ExampleSans-Regular.ttf"
+      } } }
+      provider = described_class.new(mapping)
+      allow(provider).to receive(:require).with("fontist").and_return(true)
+      expect(fontist_font).to receive(:install).with("Example Sans", anything).and_return([@regular_path])
+
+      expect(provider.call("regular")).to eq(bytes)
+    end
   end
 
   [{ font: "Example Sans" }, { font: "Example Sans", filename: "" }].each do |entry|

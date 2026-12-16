@@ -78,6 +78,36 @@ Keep trusted digests in the manifest rather than deriving them from a fresh
 download. Resolution may use the filesystem and network; rendering receives only
 the resolved bytes and never invokes Fontist.
 
+Mappings can override the default source per platform. Each override supplies
+both `font` and `filename`; keys may be strings or symbols:
+
+[source,ruby]
+----
+provider = Svgpng::FontistProvider.new(
+  { "regular" => {
+    font: "Example Sans", filename: "ExampleSans-Regular.ttf",
+    platforms: {
+      macos: { font: "Example Sans Mac", filename: "ExampleSans.ttf" },
+      linux: { font: "Example Sans Linux", filename: "ExampleSans-Regular.ttf" },
+      windows: { font: "Example Sans Windows", filename: "examplesans.ttf" }
+    }
+  } },
+  platform_detector: -> { :linux }
+)
+----
+
+The names above illustrate the format. Omit `platform_detector` to detect the
+running Ruby's platform (`macos`, `linux`, or `windows`); an injected callable
+returns a platform name as a string or symbol and is evaluated at initialization.
+Other platforms retain their `RUBY_PLATFORM` name. When no override matches, the
+default `font` and `filename` apply. Defaults may be omitted for platform-only
+mappings. If neither applies, `Svgpng::FontError` names the face and platform.
+An invalid or incomplete override raises an error rather than using the default.
+
+Keep the same face id and SHA-256 pin in `FontManifest` on every platform.
+Different Fontist sources and filenames must yield byte-identical fonts;
+platform mappings cannot override the manifest's digest check.
+
 Fontist license confirmation defaults to `"no"`. Pass `confirmation: "yes"` to
 the provider only when you intend to accept the font's license terms. Fontist
 lookup, download, and file-read failures are reported as `Svgpng::FontError`.
