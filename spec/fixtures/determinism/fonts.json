@@ -1,0 +1,11 @@
+{
+  "fonts": [
+    {
+      "id": "dejavu-sans",
+      "name": "DejaVu Sans 2.37 Book",
+      "sha256": "7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954"
+    }
+  ],
+  "families": { "DejaVu Sans": ["dejavu-sans"] },
+  "fallback": []
+}

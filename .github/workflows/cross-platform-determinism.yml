@@ -1,0 +1,98 @@
+name: Cross-platform text determinism
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: text-determinism-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  determinism:
+    name: Text PNG digests (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-linux, runner: ubuntu-22.04, suffix: so }
+          - { target: arm64-darwin, runner: macos-15, suffix: dylib }
+          - { target: x64-mingw-ucrt, runner: windows-2022, suffix: dll }
+    env:
+      FONTIST_PATH: ${{ github.workspace }}/tmp/determinism-fontist
+      SVGPNG_FONTIST: '1'
+      SVGPNG_TEST_NATIVE_LIBRARY: ${{ github.workspace }}/tmp/determinism-native/svgpng.${{ matrix.suffix }}
+      SVGPNG_DETERMINISM_REPORT: ${{ github.workspace }}/tmp/determinism-actual.json
+    steps:
+      - name: Preserve exact fixture bytes on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      - name: Cache Fontist downloads and installed fonts
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.FONTIST_PATH }}
+          key: fontist-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('spec/fixtures/determinism/fonts.json', 'spec/fixtures/determinism/fontist.json') }}
+      - name: Install the pinned optional Fontist gem
+        shell: bash
+        run: |
+          version=$(ruby -rjson -e 'puts JSON.parse(File.read("spec/fixtures/determinism/fontist.json")).fetch("version")')
+          gem install fontist --version "$version" --no-document
+      - name: Install Linux build tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
+      - name: Install macOS build tools
+        if: runner.os == 'macOS'
+        run: brew install cmake ninja
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          location: ${{ runner.temp }}/svgpng-msys2
+          path-type: inherit
+      # Keep the same keyring bootstrap as golden.yml for current runner images.
+      - name: Bootstrap MSYS2 keyring and install UCRT build tools
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          set -e
+          pacman-key --init
+          pacman-key --populate msys2
+          pacman -S --noconfirm --needed --overwrite '*' \
+            mingw-w64-ucrt-x86_64-gcc \
+            mingw-w64-ucrt-x86_64-cmake \
+            mingw-w64-ucrt-x86_64-ninja \
+            mingw-w64-ucrt-x86_64-python
+      - name: Install exact Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install 1.85.0 --profile minimal
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            rustup target add --toolchain 1.85.0 x86_64-pc-windows-gnu
+          fi
+      - name: Build native Unix renderer
+        if: runner.os != 'Windows'
+        run: python3 scripts/native/build.py ${{ matrix.target }} --work tmp/determinism-build --output tmp/determinism-native
+      - name: Build native UCRT renderer
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: python3 scripts/native/build.py ${{ matrix.target }} --work tmp/determinism-build --output tmp/determinism-native
+      - name: Verify the same committed PNG digests
+        shell: bash
+        run: bundle exec rspec spec/cross_platform_determinism_spec.rb
+      - name: Upload actual digests and build provenance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: text-determinism-${{ matrix.target }}
+          path: |
+            tmp/determinism-actual.json
+            tmp/determinism-native/provenance.json
+            tmp/determinism-native/closure.txt
+          if-no-files-found: error

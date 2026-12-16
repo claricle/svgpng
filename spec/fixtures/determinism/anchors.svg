@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180">
+  <rect width="640" height="180" fill="#f4f1e8"/>
+  <path d="M20 10V170 M320 10V170 M620 10V170" stroke="#c7c0b0"/>
+  <g font-family="DejaVu Sans" font-size="19" fill="#263d2d">
+    <text x="20" y="38">Start: proportional text 123.456</text>
+    <text x="320" y="80" text-anchor="middle">Centered <tspan font-size="26">café</tspan><tspan> and spans</tspan></text>
+    <text x="620" y="122" text-anchor="end">End: AVATAR / punctuation?!</text>
+    <text x="20" y="160">First<tspan dx="12.5" dy="-4.25" fill="#863b31">raised</tspan><tspan dx="8.5" dy="4.25">baseline</tspan></text>
+  </g>
+</svg>

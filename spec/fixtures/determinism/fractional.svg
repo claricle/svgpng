@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180">
+  <g font-family="DejaVu Sans" fill="#123456">
+    <text x="10.25" y="29.75" font-size="12.5">Small fractional metrics: iii lll WWW mmm 0123456789</text>
+    <text x="10.75" y="65.5" font-size="21.25" letter-spacing="0.375">Letter spacing: café AVATAR</text>
+    <text x="10.5" y="104.25" font-size="23.5" word-spacing="2.25">One two three four five</text>
+    <text x="18.25" y="147.5" font-size="20.75" transform="rotate(-2 18.25 147.5)">Rotated: office affinity — déjà vu</text>
+  </g>
+</svg>
