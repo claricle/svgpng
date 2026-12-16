@@ -83,7 +83,10 @@ jobs:
         run: python3 scripts/native/build.py ${{ matrix.target }} --work tmp/determinism-build --output tmp/determinism-native
       - name: Verify the same committed PNG digests
         shell: bash
-        run: bundle exec rspec spec/cross_platform_determinism_spec.rb
+        run: |
+          # Fontist uses Ruby globs, where backslashes escape pattern characters.
+          export FONTIST_PATH="${FONTIST_PATH//\\//}"
+          bundle exec rspec spec/cross_platform_determinism_spec.rb
       - name: Upload actual digests and build provenance
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
