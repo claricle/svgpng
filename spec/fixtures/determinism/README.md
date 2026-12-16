@@ -17,10 +17,11 @@ if an upstream formula or a cached installation changes.
 
 ## Run
 
-Install the optional dependency outside Bundler:
+Install the pinned optional dependency with a separate inline bundle.
+This handles the overlapping executables in Fontist's Lutaml dependencies.
 
 ```sh
-gem install fontist --version 3.0.49 --no-document
+ruby spec/fixtures/determinism/install_fontist.rb
 python3 scripts/native/build.py arm64-darwin --work tmp/determinism-build --output tmp/determinism-native
 export FONTIST_PATH="$PWD/tmp/determinism-fontist"
 export SVGPNG_TEST_NATIVE_LIBRARY="$PWD/tmp/determinism-native/svgpng.dylib"

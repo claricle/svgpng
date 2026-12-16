@@ -41,9 +41,7 @@ jobs:
           key: fontist-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('spec/fixtures/determinism/fonts.json', 'spec/fixtures/determinism/fontist.json') }}
       - name: Install the pinned optional Fontist gem
         shell: bash
-        run: |
-          version=$(ruby -rjson -e 'puts JSON.parse(File.read("spec/fixtures/determinism/fontist.json")).fetch("version")')
-          gem install fontist --version "$version" --no-document
+        run: ruby spec/fixtures/determinism/install_fontist.rb
       - name: Install Linux build tools
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
