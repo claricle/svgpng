@@ -7,11 +7,11 @@ require_relative "../../lib/svgpng/release_set"
 module Svgpng
   # Publishes only the immutable, previously qualified 0.1.3 set.
   module QualifiedRelease
-    RUN = 45_124_856_365
-    ARTIFACT = 14_796_380_941
-    SOURCE = "52600727bbaa0aeb44d3fd58146d09817b1335bf"
-    TREE = "6272d0560c36da537f241b2fbe150a1c3e347303"
-    MANIFEST_SHA = "61d3aedf5e8fe59aa453122bb1d7dfd88b196aed7f64ac3cecb1cfdc1aea1574"
+    RUN = 51_900_712_994
+    ARTIFACT = 17_894_212_307
+    SOURCE = "806d91d7d912614510adfa89da9e20bbfa1af67a"
+    TREE = "2eebcb4710beb474591a44738f862d221eb3809a"
+    MANIFEST_SHA = "98960b8bbfa9595d9381cf73bd0f6e64d92ab561946a30bd94fb3ad129f6dbd7"
     RUBY4_JOB = "resolution (x86_64-linux, ubuntu-22.04, false, 4.0) / qualify"
     RUBY41_JOBS = [
       "resolution (x86_64-linux, ubuntu-22.04, false, 4.1) / qualify",
