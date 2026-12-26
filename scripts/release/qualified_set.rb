@@ -5,7 +5,7 @@ require "net/http"
 require_relative "../../lib/svgpng/release_set"
 
 module Svgpng
-  # Publishes only the immutable, previously qualified 0.1.2 set.
+  # Publishes only the immutable, previously qualified 0.1.3 set.
   module QualifiedRelease
     RUN = 45_124_856_365
     ARTIFACT = 14_796_380_941
@@ -13,6 +13,12 @@ module Svgpng
     TREE = "6272d0560c36da537f241b2fbe150a1c3e347303"
     MANIFEST_SHA = "61d3aedf5e8fe59aa453122bb1d7dfd88b196aed7f64ac3cecb1cfdc1aea1574"
     RUBY4_JOB = "resolution (x86_64-linux, ubuntu-22.04, false, 4.0) / qualify"
+    RUBY41_JOBS = [
+      "resolution (x86_64-linux, ubuntu-22.04, false, 4.1) / qualify",
+      "resolution (arm64-darwin, macos-15, false, 4.1) / qualify",
+      "spec-ruby41 / qualify"
+    ].freeze
+    QUALIFICATION_JOBS = 19
     MANIFEST = File.expand_path("checksums.json", __dir__)
     class Error < StandardError; end
 
@@ -33,7 +39,7 @@ module Svgpng
 
     def self.verify_artifact!(artifact)
       assert!(artifact.values_at("id", "name", "expired") ==
-        [ARTIFACT, "svgpng-0.1.2-eight-gem-candidate-set", false] &&
+        [ARTIFACT, "svgpng-0.1.3-eight-gem-candidate-set", false] &&
         artifact.dig("workflow_run", "id") == RUN && artifact.dig("workflow_run", "head_sha") == SOURCE,
               "wrong or expired qualification artifact")
     end
@@ -45,10 +51,14 @@ module Svgpng
     end
 
     def self.verify_job_names!(names)
-      assert!(names.length == 16 && names.uniq.length == 16, "incomplete qualification jobs")
+      assert!(names.length == QUALIFICATION_JOBS && names.uniq.length == QUALIFICATION_JOBS,
+              "incomplete qualification jobs")
       assert!(names.include?("assemble"), "missing assembly qualification")
       assert!(names.include?(RUBY4_JOB), "missing Ruby 4 qualification")
-      verify_platform_names!(names.reject { |name| name == RUBY4_JOB })
+      RUBY41_JOBS.each do |job|
+        assert!(names.include?(job), "missing Ruby 4.1 qualification")
+      end
+      verify_platform_names!(names - [RUBY4_JOB] - RUBY41_JOBS)
     end
 
     def self.verify_platform_names!(names)
@@ -112,6 +122,6 @@ if $PROGRAM_NAME == __FILE__
     release.assert!(%w[verify publish].include?(command), "expected provenance, verify or publish")
     paths = release.verify!(File.expand_path(directory))
     release.publish!(paths) if command == "publish"
-    puts "Verified exact eight approved SVGPNG 0.1.2 gems"
+    puts "Verified exact eight approved SVGPNG 0.1.3 gems"
   end
 end
