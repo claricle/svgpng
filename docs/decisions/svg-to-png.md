@@ -6,8 +6,8 @@ owned resvg fork and render ABI, reference policy, explicit-font resolver, PNG
 encoder, golden corpus, and installed developer package have local acceptance
 evidence. The seven targets in the table below (`arm64-darwin`, `x86_64-darwin`,
 `x86_64-linux`, `aarch64-linux`, `x86_64-linux-musl`, `aarch64-linux-musl`,
-`x64-mingw-ucrt`) passed qualification in `native.yml` run 45124856365 (branch
-head 5260072, artifact 14796380941, manifest SHA-256 `61d3aedf…`) with
+`x64-mingw-ucrt`) passed qualification in `native.yml` run 51900712994 (branch
+head 806d91d, artifact 17894212307, manifest SHA-256 `98960b8b…`) with
 byte-identical goldens. Qualified means passed our checks, not a support
 commitment. Publication is a separate, maintainer-driven step, and the
 platform-support statement is pending (question 6).
@@ -304,7 +304,7 @@ the complete file digest.
 
 The encoder checks and committed golden PNGs pin local chunk structure and
 compression output. Matching these bytes on all seven targets is a delivery gate,
-met by `native.yml` run 45124856365.
+met by `native.yml` run 51900712994.
 
 ## Delivery and evidence gates
 
@@ -315,7 +315,7 @@ forbidden-reference hooks. Card 02 builds an unpublished, checksummed local
 candidate set of all seven native gems plus the shell, including a native gem
 for Vectory's development/CI platform. Card 05 proves repeated exact output on
 all seven targets and verifies the staged artifacts by checksum. Those
-gates have passed in `native.yml` run 45124856365; publication of 0.1.3 is a
+gates have passed in `native.yml` run 51900712994; publication of 0.1.3 is a
 separate step.
 
 The bounded golden corpus must record fixture source and licence, complete
@@ -354,7 +354,7 @@ macOS developer gem has been installed and rendered through its installed API.
 The shell also builds, installs, and loads without a native library, with the
 documented render-time unsupported-platform failure. Release-set resolution
 specs use real gem containers with synthetic native payloads, proving selection
-and installation only. The seven-target CI qualification (`native.yml`, run 45124856365) and the
+and installation only. The seven-target CI qualification (`native.yml`, run 51900712994) and the
 real staged release artifact set have passed with byte-identical goldens.
 Publication and the platform-support statement remain pending (question 6).
 

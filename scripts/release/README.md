@@ -1,13 +1,13 @@
-# Publishing the qualified SVGPNG 0.1.2 set
+# Publishing the qualified SVGPNG 0.1.3 set
 
 Run `.github/workflows/release.yml` on `main` with `dry_run: true` first.
-This verifies qualification run 43652981982 and artifact 14137490517, then
+This verifies qualification run 51900712994 and artifact 17894212307, then
 checks the fixed approved manifest and all eight immutable gem files using
 `Svgpng::ReleaseSet`. No build or version change occurs. The source tree is
-83f028527dcdbd89b14d1d9a121d6b450b06a712.
+2eebcb4710beb474591a44738f862d221eb3809a.
 Qualification includes all seven native builds, package assembly, platform
-installation checks, and Ruby 4 installation with the declared Fiddle dependency.
-The artifact expires on 2026-11-28; expiry is a failure, never a
+installation checks, and Ruby 4.0 and 4.1 installation with the declared Fiddle dependency.
+The artifact expires on 2027-01-09; expiry is a failure, never a
 reason to rebuild or select a different artifact automatically.
 
 For the authorized release, dispatch with `dry_run: false`. RubyGems must have

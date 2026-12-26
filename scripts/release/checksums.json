@@ -1,46 +1,46 @@
 {
   "schema_version": 1,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "artifacts": [
     {
       "target": "arm64-darwin",
-      "path": "svgpng-0.1.2-arm64-darwin.gem",
-      "sha256": "6440ced36fb8db67d1f7a31e1965036b8bc24b9c231bea58ee16b5be4210b002"
+      "path": "svgpng-0.1.3-arm64-darwin.gem",
+      "sha256": "026c653966728a7bc65a6a9019943bd71afda3526563724ea9c1b8ace69e7b37"
     },
     {
       "target": "x86_64-darwin",
-      "path": "svgpng-0.1.2-x86_64-darwin.gem",
-      "sha256": "50478ce7bfbbab5a3e10bc48160e2095b70243bf1a7a0974effcb14de4e5a45e"
+      "path": "svgpng-0.1.3-x86_64-darwin.gem",
+      "sha256": "ed544fc292c47f47887d1f1955e0bb736db5f279cd7efb0367b25cb3a3adb8ce"
     },
     {
       "target": "x86_64-linux",
-      "path": "svgpng-0.1.2-x86_64-linux.gem",
-      "sha256": "2a50f8bb30caf2f1027b491fba0ca8098e241440be04b38443eab894f13ec517"
+      "path": "svgpng-0.1.3-x86_64-linux.gem",
+      "sha256": "41f542d482538051b7a1b275b5516a386abc26c557be698e3894220c8a63c338"
     },
     {
       "target": "aarch64-linux",
-      "path": "svgpng-0.1.2-aarch64-linux.gem",
-      "sha256": "f4fa0fba58cdff5269d6d4c8a665836e34a0481207da16079592567cf80f1797"
+      "path": "svgpng-0.1.3-aarch64-linux.gem",
+      "sha256": "3d546b46ffa07b360b153902ece19464c06a49ebdab0340c0a06f9cd17a5edd4"
     },
     {
       "target": "x86_64-linux-musl",
-      "path": "svgpng-0.1.2-x86_64-linux-musl.gem",
-      "sha256": "021819a3ed6f5e668d880faabb04c5611f6d0f84aece789ef94d1fd656573b05"
+      "path": "svgpng-0.1.3-x86_64-linux-musl.gem",
+      "sha256": "24e6a369ebe52cf0ffc2f02b2e480dece32d79fa5bac0426e23ff4cc54f61290"
     },
     {
       "target": "aarch64-linux-musl",
-      "path": "svgpng-0.1.2-aarch64-linux-musl.gem",
-      "sha256": "cd327f72e43bc0b3a22ddf68669c6181c781799e62800721254364a38a151dfd"
+      "path": "svgpng-0.1.3-aarch64-linux-musl.gem",
+      "sha256": "e35588f005c0fdae35fa2c5a1c1e7f2c374fec419eca7fed727261d3e4eee54c"
     },
     {
       "target": "x64-mingw-ucrt",
-      "path": "svgpng-0.1.2-x64-mingw-ucrt.gem",
-      "sha256": "66dd3f27338415313bd50d2c7eaa5ec315d0c5343576bbe1b9636072df3a7735"
+      "path": "svgpng-0.1.3-x64-mingw-ucrt.gem",
+      "sha256": "f9692632fa9d9a9383779688fdc6295da9513189a4e478ef21f54515f7d09a7a"
     },
     {
       "target": "ruby",
-      "path": "svgpng-0.1.2.gem",
-      "sha256": "6f55153379364902e9bb98c7c24ce2de19148ce057972d3cad2a4ca730ec26eb"
+      "path": "svgpng-0.1.3.gem",
+      "sha256": "eb9d051a06dd911c4d5bec594a21608d29b3c686acaffbf4c13d56b273b16550"
     }
   ]
 }
