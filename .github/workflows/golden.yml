@@ -48,6 +48,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
       - name: Install macOS build tools
         if: runner.os == 'macOS'
+        timeout-minutes: 15
+        env:
+          # Homebrew's auto-update can stall for many minutes on the runner
+          # network; neither formula needs it.
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
         run: brew install cmake ninja
       - uses: msys2/setup-msys2@v2
         if: runner.os == 'Windows'
