@@ -17,6 +17,10 @@ on:
       musl:
         default: false
         type: boolean
+      candidate:
+        description: Upload the built library and gem as a release candidate
+        default: true
+        type: boolean
 permissions:
   contents: read
 jobs:
@@ -97,8 +101,10 @@ jobs:
           docker run --rm -e SVGPNG_TARGET
           -e SVGPNG_OPERATION=${{ inputs.resolution-only && 'resolve' || 'qualify' }} -v "$PWD:/work" -w /work
           alpine:3.21 sh scripts/native/alpine.sh
+      # A leg that runs the qualify path on another Ruby proves that Ruby and
+      # uploads nothing; the candidate artifacts stay the packaging-Ruby builds.
       - name: Upload immutable qualified candidate
-        if: ${{ !inputs.resolution-only }}
+        if: ${{ !inputs.resolution-only && inputs.candidate }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: candidate-${{ inputs.target }}

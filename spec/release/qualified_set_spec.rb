@@ -11,7 +11,7 @@ RSpec.describe Svgpng::QualifiedRelease do
       "head_repository" => { "full_name" => "claricle/svgpng" } }
   end
   let(:artifact) do
-    { "id" => described_class::ARTIFACT, "name" => "svgpng-0.1.2-eight-gem-candidate-set", "expired" => false,
+    { "id" => described_class::ARTIFACT, "name" => "svgpng-0.1.3-eight-gem-candidate-set", "expired" => false,
       "workflow_run" => { "id" => described_class::RUN, "head_sha" => described_class::SOURCE } }
   end
   let(:jobs) do
@@ -19,7 +19,8 @@ RSpec.describe Svgpng::QualifiedRelease do
     names = %w[targets resolution].flat_map do |phase|
       targets.map { |target| "#{phase} (#{target}, runner, false) / qualify" }
     end
-    (names + ["assemble", described_class::RUBY4_JOB]).map { |name| { "name" => name, "conclusion" => "success" } }
+    extras = ["assemble", described_class::RUBY4_JOB] + described_class::RUBY41_JOBS
+    (names + extras).map { |name| { "name" => name, "conclusion" => "success" } }
   end
   let(:commit) { { "commit" => { "tree" => { "sha" => described_class::TREE } } } }
 
@@ -62,15 +63,22 @@ RSpec.describe Svgpng::QualifiedRelease do
   end
 
   it "rejects qualification without Ruby 4 installation proof" do
-    jobs.last["name"] = "resolution (x86_64-linux, ubuntu-22.04, false, 3.4) / qualify"
+    ruby4 = jobs.find { |entry| entry["name"] == described_class::RUBY4_JOB }
+    ruby4["name"] = "resolution (x86_64-linux, ubuntu-22.04, false, 3.4) / qualify"
     expect { described_class.verify_provenance!(run, artifact, jobs, commit) }
       .to raise_error(described_class::Error, /missing Ruby 4 qualification/)
   end
 
   it "rejects failed Ruby 4 installation proof" do
-    jobs.last["conclusion"] = "failure"
+    jobs.find { |entry| entry["name"] == described_class::RUBY4_JOB }["conclusion"] = "failure"
     expect { described_class.verify_provenance!(run, artifact, jobs, commit) }
       .to raise_error(described_class::Error, /failed qualification jobs/)
+  end
+
+  it "rejects qualification without every Ruby 4.1 leg" do
+    jobs.find { |entry| entry["name"] == described_class::RUBY41_JOBS.last }["name"] = "unrelated"
+    expect { described_class.verify_provenance!(run, artifact, jobs, commit) }
+      .to raise_error(described_class::Error, /missing Ruby 4.1 qualification/)
   end
 
   it "requires the default Linux resolution alongside Ruby 4" do
@@ -86,20 +94,20 @@ RSpec.describe Svgpng::QualifiedRelease do
 
   it "treats HTTP 404 and 403 as unpublished artifacts" do
     allow(Net::HTTP).to receive(:get_response).and_return(Net::HTTPNotFound.new("1.1", "404", "Not Found"))
-    expect(described_class.remote_digest("svgpng-0.1.2.gem")).to be_nil
+    expect(described_class.remote_digest("svgpng-0.1.3.gem")).to be_nil
     allow(Net::HTTP).to receive(:get_response).and_return(Net::HTTPForbidden.new("1.1", "403", "Forbidden"))
-    expect(described_class.remote_digest("svgpng-0.1.2.gem")).to be_nil
+    expect(described_class.remote_digest("svgpng-0.1.3.gem")).to be_nil
   end
 
   it "stops publication on a server-side download failure" do
     allow(Net::HTTP).to receive(:get_response).and_return(Net::HTTPBadGateway.new("1.1", "502", "Bad Gateway"))
-    expect { described_class.remote_digest("svgpng-0.1.2.gem") }
+    expect { described_class.remote_digest("svgpng-0.1.3.gem") }
       .to raise_error(described_class::Error, /download failed: 502/)
   end
 
   context "with local candidate bytes" do
     let(:directory) { Dir.mktmpdir("svgpng-publisher-spec-") }
-    let(:path) { File.join(directory, "svgpng-0.1.2.gem") }
+    let(:path) { File.join(directory, "svgpng-0.1.3.gem") }
     let(:digest) { Digest::SHA256.hexdigest("qualified bytes") }
     let(:push) { spy("push") }
 
