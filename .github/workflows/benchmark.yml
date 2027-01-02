@@ -1,0 +1,44 @@
+name: Rasterization benchmark
+on:
+  pull_request:
+    # labeled/unlabeled let perf-budget-override take effect without a push.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # Branch names repeat across forks, so pull requests group by number.
+  group: benchmark-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  benchmark:
+    runs-on: ubuntu-22.04
+    env:
+      SVGPNG_TEST_NATIVE_LIBRARY: ${{ github.workspace }}/tmp/bench-native/svgpng.so
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      - name: Install Linux build tools
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
+      - name: Install exact Rust toolchain
+        run: rustup toolchain install 1.85.0 --profile minimal
+      - name: Build native renderer
+        run: python3 scripts/native/build.py x86_64-linux --work tmp/bench-build --output tmp/bench-native
+      - name: Measure rasterization
+        run: bundle exec rake bench
+      - name: Upload benchmark summary
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bench-summary
+          path: tmp/bench-summary.json
+          if-no-files-found: error
+      - name: Check budgets
+        if: github.event_name == 'pull_request'
+        env:
+          SVGPNG_PERF_BUDGET_OVERRIDE: ${{ contains(github.event.pull_request.labels.*.name, 'perf-budget-override') }}
+        run: bundle exec ruby bench/check_budgets.rb tmp/bench-summary.json

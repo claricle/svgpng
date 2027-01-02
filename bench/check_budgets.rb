@@ -35,5 +35,10 @@ if $PROGRAM_NAME == __FILE__
   abort "Usage: ruby bench/check_budgets.rb SUMMARY.json" unless ARGV.one?
 
   failures = Rasterize.violations(JSON.parse(File.read(ARGV.first)))
-  abort failures.join("\n") unless failures.empty?
+  exit if failures.empty?
+
+  # The override accepts over-budget values only; invalid reports still raise above.
+  abort failures.join("\n") unless ENV["SVGPNG_PERF_BUDGET_OVERRIDE"] == "true"
+
+  warn "Budgets exceeded, accepted by perf-budget-override:", failures
 end
