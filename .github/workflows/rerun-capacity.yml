@@ -32,7 +32,7 @@ name: Auto-rerun capacity-cancelled jobs
 # @..."), is left alone. The run_attempt bound stops the rerun loop.
 on:
   workflow_run:
-    workflows: ["Cross-platform text determinism", "Seven native targets", "Release qualified SVGPNG"]
+    workflows: ["Cross-platform text determinism", "Seven native targets", "Release qualified SVGPNG", "Rasterization benchmark"]
     types: [completed]
 
 permissions:

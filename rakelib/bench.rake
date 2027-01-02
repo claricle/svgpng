@@ -1,6 +1,17 @@
 # frozen_string_literal: true
 
-require_relative "../spec/support/bench"
+require_relative "../bench/rasterize"
+
+# Example: SVGPNG_TEST_NATIVE_LIBRARY=/path/svgpng.dylib bundle exec rake bench
+desc "Write the pinned rasterization summary (SVGPNG_BENCH_OUTPUT, default tmp/bench-summary.json)"
+task :bench, [:iterations] do |_task, args|
+  output = ENV.fetch("SVGPNG_BENCH_OUTPUT", "tmp/bench-summary.json")
+  summary = Rasterize.run(library: ENV.fetch("SVGPNG_TEST_NATIVE_LIBRARY"),
+                          iterations: Integer(args.fetch(:iterations, "20")))
+  mkdir_p File.dirname(output), verbose: false
+  File.write(output, "#{JSON.pretty_generate(summary)}\n")
+  puts "Wrote #{output}"
+end
 
 namespace :svgpng do
   # Example: SVGPNG_TEST_NATIVE_LIBRARY=/path/svgpng.dylib bundle exec rake 'svgpng:bench[5]'
