@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4'
+          ruby-version: "4.1"
           bundler-cache: true
       - name: Cache Fontist downloads and installed fonts
         uses: actions/cache@v4
