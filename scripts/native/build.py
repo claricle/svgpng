@@ -22,7 +22,7 @@ TARGETS = {
     'x64-mingw-ucrt': ('x86_64-pc-windows-gnu', 'dll'),
 }
 
-ABI_SYMBOLS = {'svgpng_v1_rgba_to_straight', 'svgpng_v1_png_encode', 'svgpng_v1_png_free',
+ABI_SYMBOLS = {'svgpng_v1_rgba_to_straight', 'svgpng_v1_png_encode', 'svgpng_v1_png_encode_profile', 'svgpng_v1_png_free',
                'svgpng_v1_root_attributes', 'svgpng_v1_render', 'svgpng_v1_render_free'}
 
 

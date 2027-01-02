@@ -17,10 +17,12 @@ module Svgpng
       layout = settings.resolve(library.root_attributes(source))
       pixels, diagnostics = library.render_pixels(source, layout: layout, fonts: inputs)
       straight = library.rgba_to_straight(pixels, width: layout.width, height: layout.height)
-      png = library.encode_rgba(straight, width: layout.width, height: layout.height)
+      png = library.encode_rgba(straight, width: layout.width, height: layout.height,
+                                          color_profile: settings.color_profile)
       warnings = FontWarnings.new
       diagnostics.fetch("warnings", []).each { |warning| warnings.add(**warning.transform_keys(&:to_sym)) }
       Result.new(png_bytes: png, width: layout.width, height: layout.height,
+                 color_profile_sha256: settings.color_profile_sha256,
                  warnings: warnings.warnings, font_manifest: diagnostics.fetch("font_manifest", []))
     end
   end

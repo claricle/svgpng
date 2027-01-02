@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "color_profile"
+
 module Svgpng
   # Resolves parser-provided root attributes into a bounded raster canvas.
   # Keep viewport resolution, output fitting, and their shared limits together.
@@ -10,7 +12,7 @@ module Svgpng
     MAX_BUFFER_BYTES = 256 * 1024 * 1024
     MAX_ROOT_NUMBER_BYTES = 1024
     MAX_ROOT_EXPONENT = 4096
-    KEYS = %i[width height scale background].freeze
+    KEYS = %i[width height scale background color_profile].freeze
     DECIMAL = /\A[+-]?(?:\d+(?:\.\d*)?|\.\d+)\z/
     SVG_NUMBER = /[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/
     LENGTH = /\A(#{SVG_NUMBER})(px|in|cm|mm|q|pt|pc|%)?\z/
@@ -34,19 +36,21 @@ module Svgpng
       end
     end
 
-    # Validation must precede capturing the immutable profile values.
-    def initialize(profile = {}) # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
-      unless profile.is_a?(Hash) && (profile.keys - KEYS).empty?
-        raise ProfileError, "profile must be a hash with symbol width, height, scale, background keys"
-      end
-      if profile.key?(:scale) && (profile.key?(:width) || profile.key?(:height))
-        raise ProfileError, "scale cannot be combined with width or height"
-      end
+    attr_reader :color_profile
 
+    def color_profile_sha256
+      color_profile&.sha256
+    end
+
+    # Validation must precede capturing the immutable profile values.
+    def initialize(profile = {})
+      validate_keys!(profile)
       @width = pixel_dimension(profile, :width)
       @height = pixel_dimension(profile, :height)
       @scale = decimal_scale(profile[:scale]) if profile.key?(:scale)
       @background = parse_background(profile.fetch(:background, "transparent"))
+      value = profile.fetch(:color_profile, nil)
+      @color_profile = ColorProfile.new(value) unless value.nil?
       freeze
     end
 
@@ -68,6 +72,15 @@ module Svgpng
     end
 
     private
+
+    def validate_keys!(profile)
+      unless profile.is_a?(Hash) && (profile.keys - KEYS).empty?
+        raise ProfileError, "profile must be a hash with symbol keys from #{KEYS.join(", ")}"
+      end
+      return unless profile.key?(:scale) && (profile.key?(:width) || profile.key?(:height))
+
+      raise ProfileError, "scale cannot be combined with width or height"
+    end
 
     def pixel_dimension(profile, key)
       return unless profile.key?(key)

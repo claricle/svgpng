@@ -12,6 +12,7 @@ export SVGPNG_REQUIRE_GOLDENS=1
 bundle exec ruby scripts/native/abi.rb "$SVGPNG_TEST_NATIVE_LIBRARY"
 bundle exec rake svgpng:verify_manifest
 bundle exec rspec spec/svgpng/golden_spec.rb
+bundle exec rspec --tag color_profile spec/encoder_spec.rb spec/png_encoder_spec.rb
 ruby scripts/native/package.rb "$SVGPNG_TARGET" "$SVGPNG_TEST_NATIVE_LIBRARY" candidate
 # Remove Bundler's source checkout activation for a genuinely isolated install.
 install_dir="$PWD/tmp/clean-install"
