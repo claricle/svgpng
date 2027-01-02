@@ -32,9 +32,10 @@ module Svgpng
 
   # Rendered bytes and diagnostics without native ownership.
   class Result
-    attr_reader :png_bytes, :width, :height, :warnings, :font_manifest
+    attr_reader :png_bytes, :width, :height, :warnings, :font_manifest, :color_profile_sha256
 
-    def initialize(png_bytes:, width:, height:, warnings: [], font_manifest: [])
+    # rubocop:disable-next Metrics/ParameterLists -- One keyword per public result field.
+    def initialize(png_bytes:, width:, height:, warnings: [], font_manifest: [], color_profile_sha256: nil)
       @png_bytes = png_bytes.b.freeze
       @width = width
       @height = height
@@ -44,6 +45,7 @@ module Svgpng
 
       @warnings = warnings.dup.freeze
       @font_manifest = Immutable.copy(font_manifest)
+      @color_profile_sha256 = color_profile_sha256&.dup&.freeze
       freeze
     end
   end

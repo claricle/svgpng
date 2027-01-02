@@ -4,9 +4,9 @@ require_relative "lib/svgpng/version"
 
 DESCRIPTION = <<~HEREDOC
   Svgpng renders SVG bytes to PNG bytes behind an explicit-input Ruby
-  boundary: the caller supplies the document and every font face, and the
-  API accepts no filesystem, network, base-directory, resource-map or
-  loader input. Rendering runs in a packaged native renderer with fixed,
+  boundary: the caller supplies the document, every font face and any
+  optional output color profile. SVG references cannot access the filesystem
+  or network. Rendering runs in a packaged native renderer with fixed,
   pre-allocation limits; without a matching package for the host platform
   it raises Svgpng::UnsupportedPlatformError. Requiring the gem does not
   load native code or probe system libraries. The vendored dependency

@@ -25,9 +25,11 @@ RSpec.describe Svgpng::Renderer do
       [pixels, { "warnings" => [warning, warning], "font_manifest" => [{ "source_id" => "face" }] }]
     end
     expect(library).to receive(:rgba_to_straight).with(pixels, width: 4, height: 2).ordered.and_return("straight")
-    expect(library).to receive(:encode_rgba).with("straight", width: 4, height: 2).ordered.and_return("PNG")
+    expect(library).to receive(:encode_rgba).with("straight", width: 4, height: 2, color_profile: nil)
+                                            .ordered.and_return("PNG")
     result = described_class.render(source, profile: { scale: "2" }, fonts: {}, fallback_fonts: [])
     expect([result.png_bytes, result.width, result.height]).to eq(["PNG", 4, 2])
+    expect(result.color_profile_sha256).to be_nil
     expect(result.warnings.length).to eq(1)
     expect(result.warnings.first.scalars).to eq([945])
     expect(result.font_manifest).to eq([{ "source_id" => "face" }])

@@ -9,7 +9,7 @@ require "svgpng/native"
 library = File.realpath(ARGV.fetch(0))
 Svgpng::Native.define_singleton_method(:packaged_library_path) { library }
 handle = Fiddle::Handle.new(library, Fiddle::RTLD_NOW)
-%w[svgpng_v1_rgba_to_straight svgpng_v1_png_encode svgpng_v1_png_free
+%w[svgpng_v1_rgba_to_straight svgpng_v1_png_encode svgpng_v1_png_encode_profile svgpng_v1_png_free
    svgpng_v1_root_attributes svgpng_v1_render svgpng_v1_render_free].each do |symbol|
   handle[symbol]
 end

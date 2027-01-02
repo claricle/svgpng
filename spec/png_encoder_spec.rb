@@ -26,3 +26,18 @@ RSpec.describe "Pinned native PNG encoder" do
     end
   end
 end
+
+if ENV["SVGPNG_TEST_NATIVE_LIBRARY"]
+  require_relative "support/color_profile_examples"
+
+  RSpec.describe "Native PNG color declarations", :color_profile do
+    let(:library) { Svgpng::Native.load }
+
+    def encode_pixel(value)
+      settings = Svgpng::RenderProfile.new(color_profile: value)
+      library.encode_rgba("\x12\x34\x56\xff".b, width: 1, height: 1, color_profile: settings.color_profile)
+    end
+
+    include_examples "deterministic PNG color declarations"
+  end
+end

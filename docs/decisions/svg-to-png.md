@@ -21,7 +21,11 @@ Svgpng.render(svg_bytes, profile: {}, fonts: {}, fallback_fonts: [])
 ```
 
 `svg_bytes` is a byte string containing one SVG document. `profile` is a hash
-with only symbol keys `:width`, `:height`, `:scale`, and `:background`.
+with only symbol keys `:width`, `:height`, `:scale`, `:background`, and
+`:color_profile`. For example, `profile: { color_profile: :srgb }` tags the PNG
+as sRGB. Use `profile: { color_profile: "profiles/print.icc" }` to embed a
+caller-selected RGB ICC file. Omitting the option or passing `nil` leaves
+the PNG untagged.
 `fonts` maps a requested CSS family spelling to one or more `Svgpng::FontFace`
 objects. `fallback_fonts` is an ordered array of those faces. A face is
 constructed as `Svgpng::FontFace.new(bytes:, source_id:, family: nil)`; its bytes are
@@ -32,12 +36,14 @@ For fallback faces, the optional `family:` keyword asserts a family spelling
 against the supplied font's metadata; a mismatch raises `FontMetadataError`.
 Omitting it lets the renderer derive the fallback family from metadata.
 The assertion does not change fallback order, source IDs, or manifest identity.
-There is no resource map, base path, directory, filesystem loader, network
-loader, or other external-resource injection API.
+Only the caller can supply the ICC file path. The SVG has no access to that
+path, a resource map, base directory, filesystem loader or network loader.
 
 Successful rendering returns `Svgpng::Result` with `png_bytes`, integer
 `width` and `height`, ordered structured `warnings`, and a `font_manifest`
 diagnostic describing resolved faces and their source IDs and content digests.
+The result also exposes `color_profile_sha256`, the same immutable digest as
+`RenderProfile#color_profile_sha256`, or `nil` for untagged output.
 The manifest never exposes native pointers or engine-specific objects. Digests
 are computed from supplied bytes at runtime; no native-source digest is asserted
 by this decision.
@@ -61,7 +67,7 @@ platform identifiers.
 
 ## Profile validation and output geometry
 
-The implementation accepts only the four profile keys above. Unknown keys and
+The implementation accepts only the five profile keys above. Unknown keys and
 string keys are errors. `width` and `height`, when present, must be positive
 Ruby integers (booleans are not integers for this contract), within 32768.
 `scale` must be a positive, finite base-10 decimal string. Parse it as an exact
@@ -95,7 +101,7 @@ Output size precedence is fixed:
 2. `width` only: derive height from the intrinsic aspect ratio.
 3. `height` only: derive width from the intrinsic aspect ratio.
 4. `scale` only: multiply both intrinsic dimensions by the exact scale.
-5. Empty profile: use intrinsic dimensions.
+5. No dimensions or scale: use intrinsic dimensions.
 
 Round each derived positive dimension by `floor(value + 1/2)`. Clamp a positive
 result below one pixel to one. Do not clamp zero or invalid source values into
@@ -180,6 +186,7 @@ Enforce these fixed limits before the associated allocation:
 | Resource | Limit |
 | --- | ---: |
 | SVG input bytes | 16 MiB |
+| RGB ICC file | 256 MiB (also subject to the encoder and output buffer limits) |
 | Font faces in one request | 64 |
 | One font's bytes | 32 MiB |
 | Total font bytes in one request | 128 MiB |
@@ -290,17 +297,37 @@ if alpha == 0: straight = 0
 else: straight = min(255, (premultiplied * 255 + alpha / 2) / alpha)
 ```
 
-Use checked integer arithmetic. Treat resulting channels as sRGB sample values;
-perform no gamma or color-profile transform. Background compositing is already
-complete in resvg before this conversion.
+Use checked integer arithmetic. Treat resulting channels as sRGB sample values.
+Background compositing is complete in resvg before this conversion. A color
+declaration never changes samples or performs a gamma or profile transform.
+Callers are responsible for choosing a profile appropriate for those samples.
 
 Encode PNG color type 6 (RGBA), bit depth 8, no interlace, and
 `PNG_FILTER_NONE`. Use zlib level 9, default strategy, window 15, memory level
-8, and a 32 KiB libpng compression buffer. Emit only the PNG signature,
-`IHDR`, one or more deterministic `IDAT` chunks, and `IEND`, in that order.
-Omit time, text, DPI, gamma, chromaticity, sRGB, ICC, EXIF, and every other
-ancillary chunk. Golden tests must inspect structure and chunk order as well as
-the complete file digest.
+8, and a 32 KiB libpng compression buffer. Emit the PNG signature, `IHDR`,
+the optional declaration below, one or more deterministic `IDAT` chunks, and
+`IEND`, in that order. Always omit `gAMA`, `cHRM`, time, text, DPI, EXIF, and
+all other ancillary chunks.
+
+* Absent or `nil`: omit the declaration and preserve the original PNG bytes.
+* `:srgb`: emit one `sRGB` chunk with the single byte 0 (perceptual intent).
+* ICC file path: emit one `iCCP` chunk with the fixed name `ICC`, a NUL,
+  compression method 0 and the original file bytes compressed by the pinned
+  libpng/zlib encoder. Set the ancillary DEFLATE compressor to level 9,
+  default strategy, window 15 and memory level 8. Libpng may reduce the
+  advertised window for short inputs.
+
+`RenderProfile` reads the regular file once in binary mode before parsing the
+SVG. Unreadable paths, unsupported options and invalid RGB ICC headers raise
+`ProfileError`. The header checks cover the size, signature, RGB color space
+and space for the tag table. They do not verify colorimetric correctness.
+The encoder and digest use the same frozen snapshot. The determinism receipt
+records `profile.color_profile_sha256` as lowercase SHA-256 of the uncompressed
+ICC bytes or of the five bytes `sRGB` followed by intent byte 0. Omit this
+field for untagged output. Neither the path nor file metadata contributes to
+the identity. With all other inputs fixed, identical profile bytes must give
+identical PNG bytes and receipts across paths and runs. Tests check chunk
+order, payloads, CRCs and the complete file digest.
 
 The encoder checks and committed golden PNGs pin local chunk structure and
 compression output. Matching these bytes on all seven targets is a delivery gate,

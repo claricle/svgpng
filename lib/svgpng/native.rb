@@ -82,11 +82,11 @@ module Svgpng
         convert(source, width, height, source_stride, destination_stride, source_bytes, destination_bytes)
       end
 
-      def encode_rgba(source, width:, height:, source_stride: nil)
+      def encode_rgba(source, width:, height:, source_stride: nil, color_profile: nil)
         source = snapshot_source(source)
         source_stride = width.is_a?(Integer) ? width * 4 : nil if source_stride.nil?
         source_bytes = validate_buffers(source, width, height, source_stride, source_stride).first
-        encode_png(source, source_bytes, source_stride, width, height)
+        encode_png(source.byteslice(0, source_bytes), source_stride, width, height, color_profile)
       end
 
       private
@@ -112,16 +112,39 @@ module Svgpng
         raise NativeError, "Cannot load packaged SVGPNG encoder ABI: #{e.message}"
       end
 
-      # Keep shim release ahead of both Ruby buffer releases on every exit path.
+      def profile_encoder
+        @profile_encoder ||= Fiddle::Function.new(@handle["svgpng_v1_png_encode_profile"],
+                                                  [PTR, SIZE, SIZE, SIZE, SIZE, Fiddle::TYPE_INT, PTR, SIZE, PTR],
+                                                  Fiddle::TYPE_INT)
+      rescue Fiddle::DLError
+        raise NativeError, "Cannot load packaged SVGPNG color profile encoder ABI"
+      end
+
+      # Match svgpng_v1_png_profile. Keep all borrowed bytes alive until shim release.
+      def profile_arguments(profile, owned)
+        return [] unless profile
+
+        bytes = profile.icc_bytes
+        return [1, nil, 0] unless bytes
+
+        bytes = String.new(bytes)
+        raise LimitError, "ICC profile exceeds buffer limit" if bytes.bytesize > RenderProfile::MAX_BUFFER_BYTES
+
+        [2, own_bytes(bytes, owned), bytes.bytesize]
+      end
+
+      # Keep shim release ahead of Ruby buffer releases on every exit path.
       # rubocop:disable-next Metrics/MethodLength, Metrics/AbcSize
-      def encode_png(source, source_bytes, source_stride, width, height)
+      def encode_png(source, source_stride, width, height, color_profile)
         encode, release = encoder_functions
+        owned = []
+        encode = profile_encoder if color_profile
+        profile = profile_arguments(color_profile, owned)
         output = PNG_OUTPUT.malloc(Fiddle::RUBY_FREE)
         output.bytes = 0
         output.length = 0
-        input = Fiddle::Pointer.malloc(source_bytes, Fiddle::RUBY_FREE)
-        input[0, source_bytes] = source.byteslice(0, source_bytes)
-        status = encode.call(input, source_bytes, source_stride, width, height, output.to_ptr)
+        input = own_bytes(source, owned)
+        status = encode.call(input, source.bytesize, source_stride, width, height, *profile, output.to_ptr)
         check_png_status(status)
         copy_png(output)
       ensure
@@ -129,7 +152,7 @@ module Svgpng
           release.call(output.to_ptr) if output
         ensure
           output&.to_ptr&.call_free
-          input&.call_free
+          owned&.reverse_each(&:call_free)
         end
       end
 
