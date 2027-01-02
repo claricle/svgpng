@@ -35,9 +35,16 @@ module Svgpng
     end
 
     def rgb_profile?(bytes)
-      bytes && bytes.bytesize >= 132 && bytes.unpack1("N") == bytes.bytesize &&
+      bytes && valid_size?(bytes) &&
         bytes.byteslice(36, 4) == "acsp" && bytes.byteslice(16, 4) == "RGB " &&
         bytes.unpack1("@128N") <= (bytes.bytesize - 132) / 12
+    end
+
+    def valid_size?(bytes)
+      return false unless bytes.bytesize >= 132 && bytes.unpack1("N") == bytes.bytesize
+
+      # libpng requires four-byte alignment starting with ICC major version 4.
+      bytes.getbyte(8) < 4 || (bytes.bytesize % 4).zero?
     end
   end
 end

@@ -30,6 +30,25 @@ RSpec.describe Svgpng::RenderProfile do
     end
   end
 
+  it "rejects an unaligned ICC v4 size during profile construction even when the declared size matches" do
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "display.icc")
+      bytes = icc.dup
+      bytes.setbyte(8, 4)
+      File.binwrite(path, bytes)
+      expect(described_class.new(color_profile: path).color_profile.icc_bytes).to eq(bytes)
+
+      bytes << "\0"
+      bytes[0, 4] = [bytes.bytesize].pack("N")
+      File.binwrite(path, bytes)
+      expect { described_class.new(color_profile: path) }.to raise_error(Svgpng::ProfileError)
+
+      bytes.setbyte(8, 2)
+      File.binwrite(path, bytes)
+      expect(described_class.new(color_profile: path).color_profile.icc_bytes).to eq(bytes)
+    end
+  end
+
   it "bounds the profile before reading it into memory" do
     stub_const("Svgpng::RenderProfile::MAX_BUFFER_BYTES", icc.bytesize - 1)
     path = File.join(__dir__, "fixtures/linear-rgb.icc")

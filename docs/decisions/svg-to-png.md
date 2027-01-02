@@ -319,8 +319,10 @@ all other ancillary chunks.
 
 `RenderProfile` reads the regular file once in binary mode before parsing the
 SVG. Unreadable paths, unsupported options and invalid RGB ICC headers raise
-`ProfileError`. The header checks cover the size, signature, RGB color space
-and space for the tag table. They do not verify colorimetric correctness.
+`ProfileError`. The declared size must match the file length. For ICC v4 and
+later, that length must also be a multiple of four bytes. The remaining header
+checks cover the signature, RGB color space and space for the tag table.
+They do not verify colorimetric correctness.
 The encoder and digest use the same frozen snapshot. The determinism receipt
 records `profile.color_profile_sha256` as lowercase SHA-256 of the uncompressed
 ICC bytes or of the five bytes `sRGB` followed by intent byte 0. Omit this
