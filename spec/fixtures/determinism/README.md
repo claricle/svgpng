@@ -52,5 +52,10 @@ Never edit the generated JSON by hand. Review any changed input or output hash,
 then rerun acceptance on all three runners. Ordinary specs write only a temporary
 receipt (and, optionally, `SVGPNG_DETERMINISM_REPORT`); they never update expected
 digests. CI uploads actual receipts and native build provenance for comparison.
+For a separate tagged receipt, pass `srgb` or an RGB ICC file path after the
+output filename, e.g. `ruby -Ilib spec/fixtures/determinism/render.rb tmp/actual.json srgb`.
+The receipt records `profile.color_profile_sha256` and never the file path.
+Omitting that argument keeps the committed untagged receipt unchanged.
+
 The separate lane/1020-01 receipt builder is not merged at the time this corpus
 is added, so this test-only entry point supplies the small acceptance receipt.

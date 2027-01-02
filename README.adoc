@@ -32,11 +32,17 @@ code or probe system libraries.
 
 `Svgpng.render(svg_bytes, profile: {}, fonts: {}, fallback_fonts: [])` accepts
 SVG bytes and caller-supplied fonts. It returns a `Svgpng::Result` with
-`png_bytes`, `width`, `height`, `warnings`, and `font_manifest`. The API accepts
-no filesystem, network, base-directory, resource-map, or loader input. Font
+`png_bytes`, `width`, `height`, `warnings`, `font_manifest`, and
+`color_profile_sha256`. SVG references cannot load files or network resources. Font
 faces use `Svgpng::FontFace.new(bytes:, source_id:, family: nil)`; metadata is
 read from the font bytes. The optional `family:` value asserts a matching family
 for fallback use and cannot override the supplied metadata.
+
+PNG output is untagged by default. Set `profile: { color_profile: :srgb }` for
+an sRGB declaration or `profile: { color_profile: "profiles/display.icc" }`
+to embed an RGB ICC file. Both options leave pixel values unchanged. The
+digest identifies the declaration independently of its path and is `nil` for
+untagged output.
 
 Fixed limits, sizing, reference policy, font selection, and PNG encoding have
 local native acceptance coverage. The decision document records their contract,

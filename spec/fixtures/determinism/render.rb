@@ -19,10 +19,17 @@ if ENV["SVGPNG_TEST_NATIVE_LIBRARY"]
   Svgpng::Native.define_singleton_method(:packaged_library_path) { library }
 end
 
+color_profile = ARGV[1] == "srgb" ? :srgb : ARGV[1]
+profile = {}
 fixtures = Dir[File.join(root, "*.svg")].to_h do |path|
   source = File.binread(path)
-  result = Svgpng.render(source, profile: {}, **inputs)
+  result = Svgpng.render(source, profile: { color_profile: color_profile }, **inputs)
   raise "Unexpected font substitution in #{path}" unless result.warnings.empty?
+
+  if color_profile
+    profile[:color_profile_sha256] ||= result.color_profile_sha256
+    raise "Color profile changed during render" unless profile[:color_profile_sha256] == result.color_profile_sha256
+  end
 
   [File.basename(path), { svg_sha256: Digest::SHA256.hexdigest(source),
                           png_sha256: Digest::SHA256.hexdigest(result.png_bytes),
@@ -31,5 +38,5 @@ fixtures = Dir[File.join(root, "*.svg")].to_h do |path|
 end
 receipt = { manifest_sha256: Digest::SHA256.hexdigest(manifest_bytes),
             fontist_sha256: Digest::SHA256.file(File.join(root, "fontist.json")).hexdigest,
-            profile: {}, fixtures: fixtures }
+            profile: profile, fixtures: fixtures }
 File.binwrite(ARGV.fetch(0), "#{JSON.pretty_generate(receipt)}\n")

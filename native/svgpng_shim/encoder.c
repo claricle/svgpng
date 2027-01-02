@@ -142,7 +142,8 @@ static void PNGCBAPI encoder_flush(png_structp png)
 
 static svgpng_v1_png_status encode_rows(
     png_encoding_state *state, const uint8_t *source, size_t source_stride,
-    size_t width, size_t height)
+    size_t width, size_t height, svgpng_v1_png_profile profile,
+    const uint8_t *icc, size_t icc_length)
 {
     if (setjmp(png_jmpbuf(state->png)) != 0) {
         return state->status;
@@ -162,6 +163,18 @@ static svgpng_v1_png_status encode_rows(
     png_set_compression_window_bits(state->png, 15);
     png_set_compression_mem_level(state->png, 8);
     png_set_compression_buffer_size(state->png, 32768);
+    if (profile == SVGPNG_V1_PNG_SRGB) {
+        png_set_sRGB(state->png, state->info, PNG_sRGB_INTENT_PERCEPTUAL);
+    } else if (profile == SVGPNG_V1_PNG_ICC) {
+        /* libpng uses its text compressor for iCCP, separately from IDAT. */
+        png_set_text_compression_method(state->png, Z_DEFLATED);
+        png_set_text_compression_level(state->png, 9);
+        png_set_text_compression_strategy(state->png, Z_DEFAULT_STRATEGY);
+        png_set_text_compression_window_bits(state->png, 15);
+        png_set_text_compression_mem_level(state->png, 8);
+        png_set_iCCP(state->png, state->info, "ICC", PNG_COMPRESSION_TYPE_BASE,
+            icc, (png_uint_32)icc_length);
+    }
     png_write_info(state->png, state->info);
     for (size_t row = 0; row < height; row++) {
         png_write_row(state->png, source + row * source_stride);
@@ -174,12 +187,35 @@ svgpng_v1_png_status svgpng_v1_png_encode(
     const uint8_t *source, size_t source_length, size_t source_stride,
     size_t width, size_t height, svgpng_v1_png_output *output)
 {
+    return svgpng_v1_png_encode_profile(source, source_length, source_stride,
+        width, height, SVGPNG_V1_PNG_UNTAGGED, NULL, 0, output);
+}
+
+svgpng_v1_png_status svgpng_v1_png_encode_profile(
+    const uint8_t *source, size_t source_length, size_t source_stride,
+    size_t width, size_t height, svgpng_v1_png_profile profile,
+    const uint8_t *icc, size_t icc_length, svgpng_v1_png_output *output)
+{
     size_t source_bytes;
     png_encoding_state *state;
     svgpng_v1_png_status status;
 
     if (output == NULL || source == NULL || width == 0 || height == 0 ||
         output->bytes != NULL || output->length != 0) {
+        return SVGPNG_V1_PNG_INVALID_ARGUMENT;
+    }
+    if (profile == SVGPNG_V1_PNG_ICC) {
+        if (icc == NULL || icc_length < 132) {
+            return SVGPNG_V1_PNG_INVALID_ARGUMENT;
+        }
+        if (icc_length > SVGPNG_PNG_MAX_BUFFER) {
+            return SVGPNG_V1_PNG_LIMIT_EXCEEDED;
+        }
+        if (icc_length > UINTPTR_MAX - (uintptr_t)icc) {
+            return SVGPNG_V1_PNG_OVERFLOW;
+        }
+    } else if ((profile != SVGPNG_V1_PNG_UNTAGGED && profile != SVGPNG_V1_PNG_SRGB) ||
+               icc != NULL || icc_length != 0) {
         return SVGPNG_V1_PNG_INVALID_ARGUMENT;
     }
     if (width > SIZE_MAX / 4 || width > SIZE_MAX / height) {
@@ -215,7 +251,7 @@ svgpng_v1_png_status svgpng_v1_png_encode(
         status = state->status == SVGPNG_V1_PNG_OK
             ? SVGPNG_V1_PNG_ALLOCATION_FAILED : state->status;
     } else {
-        status = encode_rows(state, source, source_stride, width, height);
+        status = encode_rows(state, source, source_stride, width, height, profile, icc, icc_length);
         png_destroy_write_struct(&state->png, &state->info);
     }
     if (status == SVGPNG_V1_PNG_OK) {

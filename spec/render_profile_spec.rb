@@ -2,9 +2,74 @@
 
 require "spec_helper"
 require "svgpng"
+require "tmpdir"
 
 RSpec.describe Svgpng::RenderProfile do
   let(:attributes) { { "viewBox" => "0 0 20 10" } }
+  let(:icc) { File.binread(File.join(__dir__, "fixtures/linear-rgb.icc")) }
+
+  it "leaves color undeclared by default and identifies the fixed sRGB declaration" do
+    expect(described_class.new.color_profile_sha256).to be_nil
+    expect(described_class.new(color_profile: nil).color_profile).to be_nil
+    profile = described_class.new(color_profile: :srgb)
+    expect(profile.color_profile_sha256).to eq(Digest::SHA256.hexdigest("sRGB\0"))
+    expect(profile.color_profile_sha256).to be_frozen
+  end
+
+  it "captures ICC bytes once and fingerprints the original contents even if the file changes" do
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "original.icc")
+      File.binwrite(path, icc)
+      profile = described_class.new(color_profile: path)
+      File.binwrite(path, icc.sub("Svgpng", "Sample"))
+      changed = described_class.new(color_profile: path)
+      expect(changed.color_profile_sha256).not_to eq(profile.color_profile_sha256)
+      expect(profile.color_profile.icc_bytes).to be_frozen
+      expect(profile.color_profile.icc_bytes).to eq(icc)
+      expect(profile.color_profile_sha256).to eq(Digest::SHA256.hexdigest(icc))
+    end
+  end
+
+  it "rejects an unaligned ICC v4 size during profile construction even when the declared size matches" do
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "display.icc")
+      bytes = icc.dup
+      bytes.setbyte(8, 4)
+      File.binwrite(path, bytes)
+      expect(described_class.new(color_profile: path).color_profile.icc_bytes).to eq(bytes)
+
+      bytes << "\0"
+      bytes[0, 4] = [bytes.bytesize].pack("N")
+      File.binwrite(path, bytes)
+      expect { described_class.new(color_profile: path) }.to raise_error(Svgpng::ProfileError)
+
+      bytes.setbyte(8, 2)
+      File.binwrite(path, bytes)
+      expect(described_class.new(color_profile: path).color_profile.icc_bytes).to eq(bytes)
+    end
+  end
+
+  it "bounds the profile before reading it into memory" do
+    stub_const("Svgpng::RenderProfile::MAX_BUFFER_BYTES", icc.bytesize - 1)
+    path = File.join(__dir__, "fixtures/linear-rgb.icc")
+    expect { described_class.new(color_profile: path) }.to raise_error(Svgpng::LimitError)
+  end
+
+  it "rejects unknown modes, missing files and malformed or non-RGB profiles without leaking paths" do
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "private.icc")
+      [false, :p3, 1, "", dir, path, "bad\0path"].each do |value|
+        expect { described_class.new(color_profile: value) }.to raise_error(Svgpng::ProfileError) do |error|
+          expect(error.message).not_to include(dir)
+          expect(error.cause).to be_nil
+        end
+      end
+      ["", "not ICC", icc.chop, icc.sub("acsp", "xxxx"), icc.sub("RGB ", "CMYK")].each do |bytes|
+        File.binwrite(path, bytes)
+        expect { described_class.new(color_profile: path) }.to raise_error(Svgpng::ProfileError)
+      end
+    end
+  end
 
   it "uses the default viewport without dimensions or a viewBox" do
     layout = described_class.new.resolve({})

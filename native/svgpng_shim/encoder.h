@@ -35,6 +35,19 @@ svgpng_v1_png_status svgpng_v1_png_encode(
     const uint8_t *source, size_t source_length, size_t source_stride,
     size_t width, size_t height, svgpng_v1_png_output *output);
 
+typedef enum svgpng_v1_png_profile {
+    SVGPNG_V1_PNG_UNTAGGED = 0,
+    SVGPNG_V1_PNG_SRGB = 1,
+    SVGPNG_V1_PNG_ICC = 2
+} svgpng_v1_png_profile;
+
+/* Same ownership as png_encode. Only ICC borrows a profile buffer during
+ * the call; other modes require NULL, 0. Tags never transform samples. */
+svgpng_v1_png_status svgpng_v1_png_encode_profile(
+    const uint8_t *source, size_t source_length, size_t source_stride,
+    size_t width, size_t height, svgpng_v1_png_profile profile,
+    const uint8_t *icc, size_t icc_length, svgpng_v1_png_output *output);
+
 /* Accepts NULL or an empty output, and resets a released output to {NULL, 0}. */
 void svgpng_v1_png_free(svgpng_v1_png_output *output);
 
