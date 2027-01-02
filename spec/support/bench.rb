@@ -33,6 +33,10 @@ module SvgpngBench # rubocop:disable Metrics/ModuleLength -- Self-contained comp
     (sorted[(sorted.length - 1) / 2] + sorted[sorted.length / 2]) / 2.0
   end
 
+  def p95(values)
+    values.sort.fetch((values.length * 0.95).ceil - 1)
+  end
+
   # getrusage contains two timevals followed by ru_maxrss and thirteen longs.
   # Darwin reports bytes; Linux reports KiB. Windows reports peak working set.
   def rss_bytes # rubocop:disable Metrics/AbcSize -- Normalize the OS peak RSS units at the collection boundary.
@@ -87,6 +91,10 @@ module SvgpngBench # rubocop:disable Metrics/ModuleLength -- Self-contained comp
       # The index distinguishes identical SVGs with different profiles or fonts.
       ["#{index}:#{entry.fetch("svg")}", subprocess(entry, iterations, library)]
     end
+    summary(library, iterations, fixtures)
+  end
+
+  def summary(library, iterations, fixtures)
     { "target" => Gem::Platform.local.to_s, "ruby" => RUBY_DESCRIPTION, "iterations" => iterations,
       "library_sha256" => Digest::SHA256.file(library).hexdigest, "fixtures" => fixtures }
   end
@@ -108,8 +116,9 @@ module SvgpngBench # rubocop:disable Metrics/ModuleLength -- Self-contained comp
   end
 
   def measure(entry, iterations) # rubocop:disable Metrics/MethodLength, Metrics/AbcSize -- Keep instrumentation outside the render interval.
-    source = File.binread(File.join(GoldenCorpus::ROOT, entry.fetch("svg")))
+    source = entry.fetch("source") { File.binread(File.join(GoldenCorpus::ROOT, entry.fetch("svg"))) }
     options = inputs(entry)
+    render(source, options, entry["error"]) if entry["warmup"]
     times = []
     allocations = []
     iterations.times do
@@ -121,7 +130,8 @@ module SvgpngBench # rubocop:disable Metrics/ModuleLength -- Self-contained comp
       times << elapsed
       allocations << allocated
     end
-    { "median_wall_seconds" => median(times), "median_ruby_allocations" => median(allocations) }
+    { "median_wall_seconds" => median(times), "p95_wall_seconds" => p95(times),
+      "median_ruby_allocations" => median(allocations) }
   end
 
   def worker
