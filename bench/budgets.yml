@@ -1,0 +1,26 @@
+# Paths are relative to the golden corpus. Limits are inclusive per render,
+# except max_rss_bytes which covers the entire fixture process.
+alpha.svg:
+  sha256: 64b7c9635118ba5b63854578bcd765c228abe3ff22a59fbe443ff642c3ca20f1
+  median_wall_seconds: 0.005
+  p95_wall_seconds: 0.02
+  max_rss_bytes: 100_663_296
+  median_ruby_allocations: 1500
+effects.svg:
+  sha256: 51ede57ca0510d67118a9fc13a208b06287ea44d7123dec78e7e46e2ef312ce4
+  median_wall_seconds: 0.005
+  p95_wall_seconds: 0.02
+  max_rss_bytes: 100_663_296
+  median_ruby_allocations: 1500
+font.svg:
+  sha256: 120dfa21ad13aed374dea7675fb65a8954d88f7cc1eb2c8898a03922ccd9aaa3
+  median_wall_seconds: 0.05
+  p95_wall_seconds: 0.1
+  max_rss_bytes: 134_217_728
+  median_ruby_allocations: 2500
+maximum-width.svg:
+  sha256: 7beb85bf9d8a7847ed775fdef834e343cb092082efbe6ef904c5e50f9c87c7a2
+  median_wall_seconds: 0.01
+  p95_wall_seconds: 0.05
+  max_rss_bytes: 100_663_296
+  median_ruby_allocations: 1500
