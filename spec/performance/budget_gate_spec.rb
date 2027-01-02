@@ -41,6 +41,36 @@ RSpec.describe "rasterization budget gate" do
     expect(check("true").last).not_to be_success
   end
 
+  describe "workflow concurrency group" do
+    # Resolves the `a || b` context lookups that the group expression uses.
+    def group(event_name:, ref_name:, number: nil)
+      context = { "github.event_name" => event_name, "github.ref_name" => ref_name,
+                  "github.head_ref" => (ref_name if number), "github.event.pull_request.number" => number }
+      template = YAML.safe_load_file(File.join(root, ".github/workflows/benchmark.yml"))
+                     .fetch("concurrency").fetch("group")
+      template.gsub(/\$\{\{(.*?)\}\}/) do
+        Regexp.last_match(1).split("||").filter_map { |name| context.fetch(name.strip) }.first.to_s
+      end
+    end
+
+    def pull_request(number, branch)
+      group(event_name: "pull_request", ref_name: branch, number: number)
+    end
+
+    it "separates pull requests that share a branch name" do
+      expect(pull_request(1, "patch-1")).not_to eq(pull_request(2, "patch-1"))
+    end
+
+    it "keeps a pull request from main apart from the nightly and manual runs" do
+      others = %w[schedule workflow_dispatch].map { |event| group(event_name: event, ref_name: "main") }
+      expect([pull_request(1, "main"), *others].uniq.length).to eq(3)
+    end
+
+    it "still supersedes earlier runs of the same pull request" do
+      expect(pull_request(1, "patch-1")).to eq(pull_request(1, "patch-1"))
+    end
+  end
+
   it "writes the summary JSON from rake bench" do
     previous = Rake.application
     Rake.application = Rake::Application.new
